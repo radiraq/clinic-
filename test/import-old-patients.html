@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>نقل المرضى القدامى</title>
+<style>
+body{font-family:system-ui,Segoe UI,Tahoma,sans-serif;background:#101a28;color:#e8eef7;margin:0;padding:18px;line-height:1.7}
+main{max-width:560px;margin:auto}
+h1{font-size:20px;margin:0 0 6px}
+.card{background:#16243a;border:1px solid #26385a;border-radius:14px;padding:14px;margin:12px 0}
+input,select,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #33496d;background:#0d1624;color:#e8eef7;width:100%;box-sizing:border-box}
+button{background:#137d89;border-color:#137d89;font-weight:700;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5}
+.muted{color:#9fb0c8;font-size:14px}
+.ok{color:#5fd38d}.err{color:#ff9a9a}
+ul{padding-inline-start:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>📥 نقل المرضى القدامى</h1>
+<p class="muted">ينقل أسماء وأرقام المرضى من البرنامج القديم (جدول Google) للنظام الجديد، حتى يطلعون ببحث «🔍 مراجع قديم؟». للطبيب فقط. ما يحذف ولا يغيّر أي شي بالجدول القديم.</p>
+
+<div class="card" id="who">…</div>
+
+<div class="card">
+ <label>العيادة اللي ينحفظون بيها<select id="clinic"><option value="fallujah">الفلوجة</option><option value="karma">الكرمة</option></select></label>
+ <label style="display:block;margin-top:10px">الرمز السري (PIN) مال البرنامج القديم<input id="pin" type="password" autocomplete="off" inputmode="numeric"></label>
+ <button id="load">١) جيب المرضى من البرنامج القديم</button>
+ <p id="loadMsg" class="muted"></p>
+</div>
+
+<div class="card" id="step2" hidden>
+ <p id="summary"></p>
+ <ul id="sample"></ul>
+ <button id="go">٢) انقلهم للنظام الجديد</button>
+ <p id="goMsg" class="muted"></p>
+</div>
+</main>
+
+<script src="fb-bundle-test.js"></script>
+<script>
+'use strict';
+const API='https://script.google.com/macros/s/AKfycbxXLHujH3eyQWD6O4KDpxVItLiYMzk8nym6r_4_n19K8fPz079T28VJDJaNwhsKNwwa/exec';
+const FB_CONFIG={apiKey:"AIzaSyA12ta01pbEf3yQ-u08zeKrHJd-IZbclWk",authDomain:"clinic-test-fallujah.firebaseapp.com",projectId:"clinic-test-fallujah",storageBucket:"clinic-test-fallujah.firebasestorage.app",messagingSenderId:"827605152107",appId:"1:827605152107:web:1c07ed473eac0b1b141c2e"};
+const DOCTOR_UID='eTJZ2M7JvjUU6XwaIZugObD4Er43';
+const $=id=>document.getElementById(id);
+const F=FB,app=F.initializeApp(FB_CONFIG),auth=F.getAuth(app),db=F.initializeFirestore(app,{ignoreUndefinedProperties:true});
+let me=null,rows=[];
+F.onAuthStateChanged(auth,u=>{me=u;$('who').innerHTML=u&&u.uid===DOCTOR_UID?'<span class="ok">✓ داخل بحساب الطبيب.</span>':'<span class="err">لازم تدخل بحساب الطبيب أول.</span> افتح <a style="color:#8fc1ff" href="doctor-test.html">شاشة الطبيب</a> وادخل، وبعدين ارجع لهاي الصفحة.';$('load').disabled=!(u&&u.uid===DOCTOR_UID)});
+const normPhone=v=>{let d=String(v||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');if(d.startsWith('964'))d='0'+d.slice(3);if(d.length===10&&d.startsWith('7'))d='0'+d;return /^07\d{9}$/.test(d)?d:''};
+$('load').onclick=async()=>{const pin=$('pin').value.trim();if(!pin){$('pin').focus();return}
+ $('load').disabled=true;$('loadMsg').textContent='…يجيب';
+ try{const r=await fetch(API+'?action=directory&pin='+encodeURIComponent(pin));const j=await r.json();
+  if(!j.ok){$('loadMsg').innerHTML='<span class="err">'+(j.error==='pin'?'الرمز غلط.':'ما گدر يجيب: '+(j.error||'خطأ'))+'</span>';return}
+  const seen=new Set();rows=[];Object.entries(j.dir||{}).forEach(([ph,name])=>{const p=normPhone(ph),n=String(name||'').trim();if(!p||!n||seen.has(p))return;seen.add(p);rows.push({phone:p,name:n})});
+  $('loadMsg').textContent='';$('summary').textContent='لگينا '+rows.length+' مريض بأرقام صحيحة. أمثلة:';
+  $('sample').replaceChildren(...rows.slice(0,5).map(x=>{const li=document.createElement('li');li.textContent=x.name+' — '+x.phone;return li}));
+  $('step2').hidden=!rows.length;if(!rows.length)$('loadMsg').textContent='ماكو مرضى بالبرنامج القديم.'}
+ catch(e){$('loadMsg').innerHTML='<span class="err">ما گدر يوصل للبرنامج القديم ('+(e.message||e)+').</span>'}
+ finally{$('load').disabled=false}};
+$('go').onclick=async()=>{if(!me||me.uid!==DOCTOR_UID)return;const clinic=$('clinic').value;$('go').disabled=true;let done=0;
+ try{for(let i=0;i<rows.length;i+=400){const b=F.writeBatch(db);rows.slice(i,i+400).forEach(x=>b.set(F.doc(db,'clinics',clinic,'oldPatients',x.phone),{name:x.name,phone:x.phone,source:'البرنامج القديم',importedAt:new Date().toISOString()},{merge:true}));await b.commit();done=Math.min(rows.length,i+400);$('goMsg').textContent='…انتقل '+done+' من '+rows.length}
+  $('goMsg').innerHTML='<span class="ok">✓ انتقلوا '+done+' مريض. هسه يطلعون ببحث «🔍 مراجع قديم؟».</span>'}
+ catch(e){$('goMsg').innerHTML='<span class="err">توقف بعد '+done+': '+(e.code||e.message)+'</span>'}
+ finally{$('go').disabled=false}};
+</script>
+</body>
+</html>
