@@ -226,7 +226,7 @@ setInterval(()=>{try{if(list().some(p=>p.status===OUT))scheduleRender()}catch{}}
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const ta=el('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok}}
 function cpBtn(label,value,cls,p){const b=el('button',undefined,'cp'+(cls?' '+cls:''));b.type='button';b.append(el('span',label),el('small','⧉'));b.title='اضغط للنسخ';b.onclick=async e=>{e.stopPropagation();if(await copyText(value)){try{window.onCopied&&window.onCopied(p)}catch(e){}b.classList.add('ok');b.lastChild.textContent='✓';toast('تم النسخ: '+value);setTimeout(()=>{b.classList.remove('ok');b.lastChild.textContent='⧉'},1500)}else toast('تعذر النسخ؛ حدّد النص وانسخه يدويًا')};return b}
-var BUILD='20261129181134';
+var BUILD='20261130090802';
 
 // ===== Cloud version 0.3 (Firebase) — identical in both screens =====
 var CLINIC_ID='karma',DOCTOR_EMAIL='doctor@fallujah.clinic',EMAIL_DOMAIN='fallujah.clinic';
@@ -1480,6 +1480,33 @@ body:not([data-page]) main:has(#queue.hidden) header .compact-next{display:none!
   const ex=document.getElementById('exam');if(ex)ex.focus()}
  let t;q.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(search,400)});
  form.addEventListener('reset',()=>setTimeout(()=>{q.value='';list.replaceChildren();msg.textContent=''},0));
+})();
+</script>
+<script id="v46js">
+(function(){
+ const HOOK='https://radiraq.app.n8n.cloud/webhook/first-patient-alert-h4n8q2',NAMES={fallujah:'الفلوجة',karma:'الكرمة'};
+ let busy=false,waitUntil=0;
+ const real=p=>p&&p.status!=='ملغي'&&!((p.tel||p.wa)&&!p.arrivedAt&&p.status==='مؤجل');
+ async function check(){
+  if(busy||!navigator.onLine||Date.now()<waitUntil)return;
+  try{if(!cloud||!cloud.db||!cloud.user||typeof S==='undefined'||!S||cloud.day!==day())return}catch(e){return}
+  const d=day(),lk='v46-first-'+CLINIC_ID+'-'+d;
+  try{if(localStorage.getItem(lk))return}catch(e){}
+  const first=(S.patients||[]).filter(real).sort((a,b)=>String(a.regAt||'').localeCompare(String(b.regAt||'')))[0];
+  if(!first)return;
+  busy=true;
+  try{
+   const F=FB,ref=F.doc(cloud.db,'clinics',CLINIC_ID,'config','main');
+   const snap=await F.getDoc(ref);
+   if((snap.data()||{}).firstAlertDay===d){try{localStorage.setItem(lk,'1')}catch(e){}return}
+   await F.setDoc(ref,{firstAlertDay:d},{merge:true});
+   try{localStorage.setItem(lk,'1')}catch(e){}
+   const t=new Intl.DateTimeFormat('ar-IQ',{timeZone:'Asia/Baghdad',hour:'numeric',minute:'2-digit'}).format(new Date(first.regAt||Date.now()));
+   fetch(HOOK,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},
+    body:JSON.stringify({clinic:CLINIC_ID,clinicName:NAMES[CLINIC_ID]||CLINIC_ID,day:d,time:t,exam:first.exam||''})}).catch(()=>{});
+  }catch(e){console.warn('v46',e);waitUntil=Date.now()+60000}finally{busy=false}
+ }
+ setInterval(check,5000);
 })();
 </script>
 </body></html>
