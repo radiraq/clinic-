@@ -1621,7 +1621,7 @@ body:not([data-page]) main:has(#queue.hidden) header .compact-next{display:none!
  // ---------- red name for anyone who has not paid + «⏳ بعد ما دفع» tag ----------
  function marks(){document.querySelectorAll('#rows tr[data-id]').forEach(tr=>{const p=S.patients.find(x=>x.id===tr.dataset.id);if(!p)return;const due=(p.base||0)-(p.discount||0);
    tr.classList.toggle('unpaid-name',due>0&&!p.paid&&!p.refunded&&p.status!=='ملغي');
-   if(p.later){const t=tr.querySelector('.wa-tag');if(t&&t.textContent!=='⏳ بعد ما دفع'){t.textContent='⏳ بعد ما دفع';t.title='انسجل بدون قبض — يدفع بعدين';t.classList.add('pl-tag')}}})}
+   if(p.later){const t=tr.querySelector('.wa-tag'),owes=due>0&&!p.paid&&!p.refunded;if(t&&!owes){t.remove()}else if(t&&t.textContent!=='⏳ بعد ما دفع'){t.textContent='⏳ بعد ما دفع';t.title='انسجل بدون قبض — يدفع بعدين';t.classList.add('pl-tag')}}})}
  const _r=render;render=function(){const r=_r.apply(this,arguments);try{marks()}catch(e){console.error(e)}return r};try{marks()}catch(e){}
 })();
 </script>
