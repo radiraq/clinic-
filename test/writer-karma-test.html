@@ -799,8 +799,8 @@ body:not(.dark) .ref-tag{color:#1d4f7a;background:#dbeafe}
 (function(){
  // When was this patient registered?
  function regAt(p){if(p.regAt)return p.regAt;const l=(S.ledger||[]).find(x=>x._id==='pay-'+p.id);if(l&&l.at)return l.at;const a=(S.audit||[]).filter(x=>String(x.text||x.action||'').startsWith('إضافة '+p.name)).map(x=>x.at).sort()[0];return a||''}
- function tag(){document.querySelectorAll('#rows tr[data-id]').forEach(tr=>{const p=list().find(x=>x.id===tr.dataset.id),td=tr.querySelector('td.num')||tr.querySelector('td');if(!p||!td)return;const at=regAt(p);let t=td.querySelector('.reg-t');if(!at){if(t)t.remove();return}if(!t){t=el('span','','reg-t');td.append(t)}const s='🕒 '+time(at);if(t.textContent!==s)t.textContent=s;t.title='وقت التسجيل';let e=td.querySelector('.reg-e');const live=!['مكتمل','ملغي'].includes(p.status);if(!live){if(e)e.remove();return}if(!e){e=el('span','','reg-e');td.append(e)}const ago=since(at);if(e.textContent!==ago.t)e.textContent=ago.t;e.dataset.lvl=ago.lvl})}
- function since(at){const m=Math.max(0,Math.floor((Date.now()-new Date(at))/60000));const h=Math.floor(m/60),r=m%60;return{t:'⏳ '+(m<1?'هسه':m<60?m+' د':h+' س'+(r?' و'+r+' د':'')),lvl:m>=60?'2':m>=30?'1':'0'}}
+ function tag(){document.querySelectorAll('#rows tr[data-id]').forEach(tr=>{const p=list().find(x=>x.id===tr.dataset.id),td=tr.querySelector('td.num')||tr.querySelector('td');if(!p||!td)return;const at=regAt(p);let t=td.querySelector('.reg-t');if(!at){if(t)t.remove();return}if(!t){t=el('span','','reg-t');td.append(t)}const s='🕒 '+time(at);if(t.textContent!==s)t.textContent=s;t.title='وقت التسجيل';let e=td.querySelector('.reg-e');const live=!['مكتمل','ملغي'].includes(p.status);if(!live){if(e)e.remove();return}if(!e){e=el('span','','reg-e');td.append(e)}const ago=since(at,p);if(e.textContent!==ago.t)e.textContent=ago.t;e.dataset.lvl=ago.lvl})}
+ function since(at,p){const hold=window.__holdMs?__holdMs(p,Date.now()):0;const m=Math.max(0,Math.floor((Date.now()-new Date(at)-hold)/60000));const h=Math.floor(m/60),r=m%60;return{t:(p&&p.holdAt?'⏸ ':'⏳ ')+(m<1?'هسه':m<60?m+' د':h+' س'+(r?' و'+r+' د':'')),lvl:m>=60?'2':m>=30?'1':'0'}}
  setInterval(()=>{try{tag()}catch(e){}},30000);
  const base=render;render=function(){const r=base.apply(this,arguments);try{tag()}catch(e){console.error(e)}return r};try{tag()}catch(e){}
 })();
@@ -824,7 +824,7 @@ body:not(.dark) .ref-tag{color:#1d4f7a;background:#dbeafe}
  function fmt(m){const h=Math.floor(m/60),r=m%60;return m<1?'هسه':m<60?m+' د':h+' س'+(r?' و'+r+' د':'')}
  function line(box,p,inside){if(!box||!p)return;const d=box.querySelector('.nc-d');if(!d)return;
   const at=regAt(p),parts=[[null,p.exam],[null,ageShow(p)?'العمر '+ageShow(p):'']];if(p.referrer)parts.push(['nc-ref','↩ '+p.referrer]);
-  if(at){const m=inside&&p.enteredAt?mins(at,p.enteredAt):mins(at,Date.now());parts.push(['nc-w',(inside&&p.enteredAt?'⏳ انتظر ':'⏳ ينتظر من ')+fmt(m),m>=60?'2':m>=30?'1':'0'])}
+  if(at){const end=inside&&p.enteredAt?new Date(p.enteredAt).getTime():Date.now(),m=Math.max(0,mins(at,end)-Math.floor((window.__holdMs?__holdMs(p,end):0)/60000));parts.push(['nc-w',(inside&&p.enteredAt?'⏳ انتظر ':'⏳ ينتظر من ')+fmt(m),m>=60?'2':m>=30?'1':'0'])}
   const key=JSON.stringify(parts);if(d.dataset.k===key)return;d.dataset.k=key;d.replaceChildren();
   parts.filter(x=>x[1]).forEach(([c,t,l],i)=>{if(i)d.append(' • ');if(c){const s=el('span',t,c);if(l)s.dataset.lvl=l;d.append(s)}else d.append(t)})}
  function run(){const c=document.getElementById('nowCard');if(!c)return;const inside=list().find(p=>p.status==='داخل الفحص'||p.status===OUT);let next=null;try{next=nextPatient()}catch(e){}
@@ -1623,6 +1623,17 @@ body:not([data-page]) main:has(#queue.hidden) header .compact-next{display:none!
    tr.classList.toggle('unpaid-name',due>0&&!p.paid&&!p.refunded&&p.status!=='ملغي');
    if(p.later){const t=tr.querySelector('.wa-tag'),owes=due>0&&!p.paid&&!p.refunded;if(t&&!owes){t.remove()}else if(t&&t.textContent!=='⏳ بعد ما دفع'){t.textContent='⏳ بعد ما دفع';t.title='انسجل بدون قبض — يدفع بعدين';t.classList.add('pl-tag')}}})}
  const _r=render;render=function(){const r=_r.apply(this,arguments);try{marks()}catch(e){console.error(e)}return r};try{marks()}catch(e){}
+})();
+</script>
+<script id="v53hold">
+// v53: waiting timer pauses while a patient is «مؤجل» and resumes when he is back in the waiting list
+(function(){
+ const HOLD='مؤجل',booked=p=>!!p&&!!p.wa&&!p.arrivedAt;
+ window.__holdMs=function(p,until){if(!p)return 0;let ms=Number(p.holdMs)||0;if(p.holdAt){const a=new Date(p.holdAt).getTime();if(a&&until>a)ms+=until-a}return ms};
+ function track(){(S.patients||[]).forEach(p=>{if(!p||booked(p))return;
+  if(p.status===HOLD){if(!p.holdAt)p.holdAt=p.statusAt||stamp()}
+  else if(p.holdAt){const a=new Date(p.holdAt).getTime(),now=Date.now();if(a&&now>a)p.holdMs=(Number(p.holdMs)||0)+(now-a);delete p.holdAt}})}
+ const _s=save;save=function(){try{track()}catch(e){console.error('v53',e)}return _s.apply(this,arguments)};
 })();
 </script>
 </body></html>
