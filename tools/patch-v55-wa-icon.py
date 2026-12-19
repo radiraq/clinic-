@@ -5,6 +5,8 @@
 * Card action row stays on one line (main button first, then small icons, ⋯ last).
 * Mobile: the «📅 الأسبوع» button is a small square instead of a wide empty bar.
 Applies to every screen that has the link button (secretary + writer, Fallujah + Al-Karma).
+Writer phone view: quick tiles in one row of 6, card actions on one line (main wide,
+the rest icons; «⧉ نسخ» kept as a labelled button).
 usage: python3 tools/patch-v55-wa-icon.py file.html [...]
 """
 import sys
@@ -60,3 +62,44 @@ for f in sys.argv[1:]:
     s = s[:i] + BLOCK + s[i:]
     open(f, 'w', encoding='utf-8').write(s)
     print('ok', f)
+
+# ---- writer screen (Dr. asked: «اقصد الكاتبة»): calmer phone cards ----
+WRITER = r"""<style id="v55wcss">
+#rows tr[data-id] .cp-both>.w-short{display:none}
+@media(max-width:760px){
+ body[data-page] .overview-bar .doctor-quick #quick{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important}
+ body[data-page] .overview-bar .doctor-quick #quick>button{min-height:60px!important;padding:6px 2px!important}
+ body[data-page] .overview-bar .doctor-quick #quick>button svg{width:22px!important;height:22px!important}
+ body[data-page] .overview-bar .doctor-quick #quick>button small{font-size:11px!important;white-space:nowrap}
+ #rows tr[data-id]>td:last-child{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:stretch}
+ #rows tr[data-id]>td:last-child>button{margin:0!important}
+ #rows tr[data-id]>td:last-child>:is(.b-in,.b-done,.b-arrive){flex:1 1 auto!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+ #rows tr[data-id]>td:last-child>button:not(.b-in):not(.b-done):not(.b-arrive):not(.cp-both){flex:0 0 40px!important;width:40px;min-width:40px!important;padding:0!important;height:40px;min-height:40px;font-size:16px!important}
+ #rows tr[data-id]>td:last-child>.cp-both{flex:0 0 auto!important;padding:0 10px!important;height:40px;min-height:40px;white-space:nowrap}
+ #rows tr[data-id] .w-word,#rows tr[data-id] .cp-both>span{display:none}
+ #rows tr[data-id] .cp-both>.w-short{display:inline}
+}
+</style>
+<script id="v55wjs">
+(function(){
+ // Phone: one action line — main button wide, the rest icons (full words stay in title/aria-label).
+ const MAIN='.b-in,.b-done,.b-arrive,.wa-link-btn,.cp-both,.edit-mini';
+ function tidy(){document.querySelectorAll('#rows tr[data-id]>td:last-child').forEach(td=>{
+  td.querySelectorAll(':scope>button').forEach(b=>{if(b.matches(MAIN)||b.dataset.w55)return;const t=b.textContent.trim(),i=t.indexOf(' ');b.dataset.w55='1';if(i<1)return;if(!b.title)b.title=t;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',t);b.replaceChildren(document.createTextNode(t.slice(0,i)),el('span',' '+t.slice(i+1),'w-word'))});
+  const c=td.querySelector(':scope>.cp-both');if(c&&!c.querySelector('.w-short'))c.insertBefore(el('span','نسخ','w-short'),c.querySelector('small'))})}
+ const _r=render;render=function(){const r=_r.apply(this,arguments);try{tidy()}catch(e){console.error('v55w',e)}return r};
+ try{tidy()}catch(e){}
+})();
+</script>
+"""
+
+for f in sys.argv[1:]:
+    if 'writer' not in f:
+        continue
+    s = open(f, encoding='utf-8').read()
+    if 'id="v55wjs"' in s:
+        print('skip writer', f); continue
+    i = s.rfind('</body>')
+    s = s[:i] + WRITER + s[i:]
+    open(f, 'w', encoding='utf-8').write(s)
+    print('ok writer', f)
