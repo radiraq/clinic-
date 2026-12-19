@@ -5,8 +5,8 @@
 * Card action row stays on one line (main button first, then small icons, ⋯ last).
 * Mobile: the «📅 الأسبوع» button is a small square instead of a wide empty bar.
 Applies to every screen that has the link button (secretary + writer, Fallujah + Al-Karma).
-Writer phone view: quick tiles in one row of 6, card actions on one line (main wide,
-the rest icons; «⧉ نسخ» kept as a labelled button).
+Writer phone view: quick tiles 3+3 (shorter), card actions on one line (main wide,
+the rest icons; ⏱ تأجيل, ✕ إلغاء and ⧉ نسخ keep a small word under the icon).
 usage: python3 tools/patch-v55-wa-icon.py file.html [...]
 """
 import sys
@@ -67,17 +67,18 @@ for f in sys.argv[1:]:
 WRITER = r"""<style id="v55wcss">
 #rows tr[data-id] .cp-both>.w-short{display:none}
 @media(max-width:760px){
- body[data-page] .overview-bar .doctor-quick #quick{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px!important}
- body[data-page] .overview-bar .doctor-quick #quick>button{min-height:60px!important;padding:6px 2px!important}
+ body[data-page] .overview-bar .doctor-quick #quick{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ body[data-page] .overview-bar .doctor-quick #quick>button{min-height:52px!important;padding:5px 2px!important}
  body[data-page] .overview-bar .doctor-quick #quick>button svg{width:22px!important;height:22px!important}
- body[data-page] .overview-bar .doctor-quick #quick>button small{font-size:11px!important;white-space:nowrap}
  #rows tr[data-id]>td:last-child{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:stretch}
  #rows tr[data-id]>td:last-child>button{margin:0!important}
  #rows tr[data-id]>td:last-child>:is(.b-in,.b-done,.b-arrive){flex:1 1 auto!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
- #rows tr[data-id]>td:last-child>button:not(.b-in):not(.b-done):not(.b-arrive):not(.cp-both){flex:0 0 40px!important;width:40px;min-width:40px!important;padding:0!important;height:40px;min-height:40px;font-size:16px!important}
- #rows tr[data-id]>td:last-child>.cp-both{flex:0 0 auto!important;padding:0 10px!important;height:40px;min-height:40px;white-space:nowrap}
- #rows tr[data-id] .w-word,#rows tr[data-id] .cp-both>span{display:none}
- #rows tr[data-id] .cp-both>.w-short{display:inline}
+ #rows tr[data-id]>td:last-child>button:not(.b-in):not(.b-done):not(.b-arrive){flex:0 0 40px!important;width:40px;min-width:40px!important;padding:0!important;height:44px;min-height:44px;font-size:16px!important}
+ #rows tr[data-id]>td:last-child>button:is(.b-defer,.b-cancel,.b-back,.b-undo,.b-undone,.cp-both){flex:0 0 46px!important;width:46px;min-width:46px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}
+ #rows tr[data-id] .w-word{font-size:10px;font-weight:700;white-space:nowrap}
+ #rows tr[data-id] .cp-both>span:not(.w-short){display:none}
+ #rows tr[data-id] .cp-both>small{order:-1;font-size:16px}
+ #rows tr[data-id] .cp-both>.w-short{display:inline;font-size:10px;font-weight:700}
 }
 </style>
 <script id="v55wjs">
