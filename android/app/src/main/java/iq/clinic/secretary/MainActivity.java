@@ -13,17 +13,24 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.provider.MediaStore;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.File;
+
 public class MainActivity extends Activity {
     static final String BASE = "https://radiraq.github.io/clinic-/test/";
     private WebView web;
     private SharedPreferences prefs;
+    static final int PICK = 7;
+    private ValueCallback<Uri[]> pending;
+    private Uri camUri;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
@@ -44,7 +51,36 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         web.addJavascriptInterface(new Bridge(), "AndroidBell");
-        web.setWebChromeClient(new WebChromeClient());
+        // The referral photo button (<input type=file capture>): open the camera, or the
+        // gallery for «من الصور». A plain WebChromeClient ignores file inputs.
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pending != null) pending.onReceiveValue(null);
+                pending = cb;
+                camUri = null;
+                Intent i = null;
+                if (p.isCaptureEnabled()) {
+                    try {
+                        for (File old : PhotoProvider.dir(MainActivity.this).listFiles()) //noinspection ResultOfMethodCallIgnored
+                            old.delete();
+                    } catch (Exception ignored) {}
+                    camUri = PhotoProvider.uriFor(new File(PhotoProvider.dir(MainActivity.this), "ref-" + System.currentTimeMillis() + ".jpg"));
+                    i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    i.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                    i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    if (i.resolveActivity(getPackageManager()) == null) { i = null; camUri = null; }
+                }
+                if (i == null) {
+                    i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("image/*");
+                    if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
+                try { startActivityForResult(i, PICK); }
+                catch (Exception e) { pending.onReceiveValue(null); pending = null; return false; }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
@@ -86,6 +122,23 @@ public class MainActivity extends Activity {
                 startActivity(i);
             }
         } catch (Exception ignored) {}
+    }
+
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK || pending == null) return;
+        Uri[] out = null;
+        if (res == RESULT_OK) {
+            if (camUri != null) out = new Uri[]{camUri};
+            else if (data != null && data.getClipData() != null) {
+                int n = data.getClipData().getItemCount();
+                out = new Uri[n];
+                for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri();
+            } else if (data != null && data.getData() != null) out = new Uri[]{data.getData()};
+        }
+        pending.onReceiveValue(out);
+        pending = null;
+        camUri = null;
     }
 
     // Keep the page running in the background: never pause the WebView here.

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,7 +23,12 @@ jobs:
           KS_PASS: y2BTQa0YA064C5tooa3N3YRY
           VCODE: ${{ github.run_number }}
         run: gradle --no-daemon assembleRelease
+      - name: Keep APK for checking (pull requests)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with: { name: clinic-secretary-apk, path: android/app/build/outputs/apk/release/app-release.apk }
       - name: Publish APK
+        if: github.event_name != 'pull_request'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk clinic-secretary.apk
