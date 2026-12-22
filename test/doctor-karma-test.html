@@ -1603,7 +1603,7 @@ dialog#refDlg[open]{display:flex;flex-direction:column;gap:8px}
   if(cloud.db&&cloud.user){try{const s=await FB.getDocs(FB.query(col(),FB.where('pid','==',p.id),FB.limit(30)));
    out=s.docs.map(d=>Object.assign({id:d.id},d.data())).filter(x=>!x.deleted&&x.img).sort((a,b)=>(a.page||0)-(b.page||0))}catch(e){console.warn('v56 read',e)}}
   (p.refImgs||[]).forEach((img,i)=>img&&out.push({inline:i,img}));
-  cache.set(key,out);return out}
+  if(out.length>=nOf(p))cache.set(key,out);/*v57*/return out}
  // ---------- dialog ----------
  let dlg,cur=null,pgs=[],at=0,rot=0,busy=false;
  function mk(){if(dlg)return dlg;dlg=el('dialog');dlg.id='refDlg';dlg.setAttribute('dir','rtl');
