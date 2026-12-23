@@ -1671,4 +1671,79 @@ dialog#refDlg[open]{display:flex;flex-direction:column;gap:8px}
  try{tidy()}catch(e){}
 })();
 </script>
+<script id="v57acc">
+/* Calm accounts page (doctor only): one big number, month income day by day with a running total, everything else folded. */
+(function(){
+if(typeof renderAgg!=='function'||typeof fetchReports!=='function'||!$('accToday'))return;
+const st=document.createElement('style');st.textContent=`
+body[data-page=cash] .overview-bar{display:none}
+#cash .card{box-shadow:none}
+#secCash{border:1px solid var(--line)!important}
+#secCash .sc-tiles{display:flex!important;flex-direction:column;gap:0}
+#secCash .sc-t{display:flex!important;align-items:center;justify-content:space-between;gap:12px;background:none!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:11px 0!important;color:var(--ink)!important}
+#secCash .sc-t small{display:none}
+#secCash .sc-t span{font-size:15px;color:var(--muted)!important}
+#secCash .sc-t b{font-size:18px!important;font-weight:600;color:var(--ink)!important;margin:0}
+#secCash .sc-hand{order:-1;flex-direction:column;align-items:flex-start;gap:2px;border-top:0!important;padding:0 0 14px!important}
+#secCash .sc-hand b{font-size:36px!important;font-weight:700}
+#secCash .sc-line{color:var(--muted);font-size:14px}
+#secCash .sc-warn{color:var(--ink)}
+.calm-go{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 20px;text-align:right;font:inherit;color:var(--ink)}
+.calm-go span{color:var(--muted);font-size:15px}
+.calm-go b{font-size:22px;font-variant-numeric:tabular-nums}
+.calm-fold{border:1px solid var(--line);border-radius:16px;background:var(--paper);margin-bottom:14px}
+.calm-fold>summary{cursor:pointer;padding:16px 18px;color:var(--muted);font-weight:600;font-size:15px}
+.calm-fold>.card{border:0;margin:0}
+.calm-in{padding:0 14px 14px}
+.dm-top{margin-bottom:6px}
+.dm-top span{color:var(--muted);font-size:15px}
+.dm-top b{display:block;font-size:38px;line-height:1.3;font-variant-numeric:tabular-nums}
+.dm-sub{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 16px}
+.dm{margin:0 0 18px;font-variant-numeric:tabular-nums}
+.dm-r{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:10px;align-items:baseline;padding:12px 4px;border-bottom:1px solid var(--line);font-size:17px}
+.dm-r>:nth-child(n+2){text-align:left}
+.dm-r b{font-weight:600}
+.dm-r i{font-style:normal;color:var(--muted);font-size:16px}
+.dm-h{color:var(--muted);font-size:13px}
+.dm-now{background:var(--soft);border-radius:8px}
+#accMonth .cs-tile b,#accMonth .cs-tile em,#accRange .cs-tile b,#accRange .cs-tile em,#cashSummary .cs-tile b{color:var(--ink)}
+#accMonth .cs-tile em,#accRange .cs-tile em{color:var(--muted)}
+#cash .rf-total{color:var(--ink)}
+`;document.head.append(st);
+const t=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format((n||0)/1000);
+const wd=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
+const sums=a=>a.reduce((s,x)=>{['net','collected','expenses','refunds'].forEach(k=>s[k]+=Number(x[k])||0);return s},{net:0,collected:0,expenses:0,refunds:0});
+const open={};
+function fold(key,title){const d=el('details',undefined,'calm-fold');d.append(el('summary',title));d.open=!!open[key];d.addEventListener('toggle',()=>open[key]=d.open);return d}
+function dayTable(items,oneMonth){
+ const box=el('div',undefined,'dm'),h=el('div',undefined,'dm-r dm-h');h.append(el('span','اليوم'),el('span','دخل اليوم'),el('span','المجموع'));box.append(h);
+ let run=0;const rows=items.slice().sort((a,b)=>String(a.day).localeCompare(String(b.day))).map(x=>{run+=Number(x.net)||0;const d=String(x.day),r=el('div',undefined,'dm-r'+(d===day()?' dm-now':''));
+  r.append(el('span',wd(d)+' '+(oneMonth?Number(d.slice(8)):Number(d.slice(8))+'/'+Number(d.slice(5,7)))),el('b',t(x.net)),el('i',t(run)));return r});
+ rows.reverse().forEach(r=>box.append(r));
+ if(!rows.length)box.append(el('p','ماكو أيام مسجلة بهالفترة.','muted'));
+ return box}
+const old=renderAgg;
+renderAgg=function(root,items,prev,opts){
+ const s=sums(items),top=el('div',undefined,'dm-top');
+ top.append(el('span',opts&&opts.chart?'مجموع دخل الشهر (بالألف)':'مجموع دخل الفترة (بالألف)'),el('b',t(s.net)));
+ root.append(top,el('p','المقبوض '+t(s.collected)+' • المرجع '+t(s.refunds)+' • المصاريف '+t(s.expenses),'dm-sub'),dayTable(items,!!(opts&&opts.chart)));
+ const f=fold('agg','تفاصيل أكثر'),inn=el('div',undefined,'calm-in');f.append(inn);root.append(f);
+ old.call(this,inn,items,prev,opts)};
+// «اليوم» tab: month line that opens the month tab, then the two old cards folded.
+const today=$('accToday'),go=el('button',undefined,'calm-go');go.type='button';go.hidden=true;
+const gb=el('b','…');go.append(el('span','دخل هذا الشهر (بالألف) — يوم بيوم'),gb);
+go.onclick=()=>document.querySelector('.acc-tabs [data-acc=month]').click();
+const c1=$('cashSummary').closest('.card'),c2=$('counted').closest('.card');
+const f1=fold('sum','تفاصيل اليوم'),f2=fold('box','إغلاق الصندوق وحركات اليوم');
+c1.before(go,f1);f1.append(c1);c2.before(f2);f2.append(c2);
+[c1,c2].forEach(c=>{const h=c.querySelector('h2');if(h)h.hidden=true});
+let at=0,busy=false;
+async function monthLine(){
+ if(page!=='cash'||accTab!=='today'||!cloud.user||busy||Date.now()-at<5000)return;busy=true;
+ try{const [a,b]=monthBounds(day().slice(0,7));gb.textContent=t(sums(await fetchReports(a,b)).net);go.hidden=false;at=Date.now()}catch(e){console.error('v57',e)}finally{busy=false}}
+const _r=render;render=function(){const r=_r.apply(this,arguments);monthLine();return r};
+document.querySelectorAll('#nav [data-page=cash],.acc-tabs button').forEach(b=>b.addEventListener('click',()=>setTimeout(monthLine,0)));
+monthLine();
+})();
+</script>
 </body></html>
