@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>اختبار Word والطباعة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111b29;color:#e9f0f8;font:17px/1.6 'Segoe UI',Tahoma,sans-serif}
+main{max-width:620px;margin:0 auto;padding:18px 16px 50px;display:grid;gap:12px}h1{font-size:24px;margin:0;color:#5cc6d0}p{margin:0;color:#b4c4d6;font-size:15px}
+.b{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;border:2px solid #2f7be8;color:#fff;background:none;font:700 18px 'Segoe UI',Tahoma,sans-serif;text-decoration:none;cursor:pointer;width:100%}.b.f{background:#2f7be8}
+#sheet{background:#fff;color:#111;border-radius:12px;padding:22px;margin-top:8px}
+#sheet header{border-bottom:2px solid #1b2e4a;padding-bottom:10px;margin-bottom:12px;text-align:center}#sheet header b{font-size:21px;color:#1b2e4a;display:block}#sheet header span{font-size:14px}
+#sheet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px;padding:10px 12px;border:1px solid #999;direction:ltr;font-size:15px}dt{font-weight:700}dd{margin:0;text-align:left}
+.r{direction:ltr;text-align:left;font:16px/1.6 'Times New Roman',serif}.r h2{font-size:17px;margin:0 0 8px;text-decoration:underline}.r div{margin-bottom:6px}.n{font-size:12px;color:#444;margin-top:18px;text-align:center}
+@page{size:A4;margin:14mm}
+@media print{body,#sheet{background:#fff;color:#000}main{display:block;max-width:none;padding:0}main>:not(#sheet){display:none!important}#sheet{border-radius:0;padding:0;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.r div{break-inside:avoid}}
+</style></head><body><main>
+<h1>اختبار Word والطباعة</h1>
+<p>كل شي هنا تجريبي: قالب فارغ وتقرير وهمي.</p>
+<a class="b f" id="app">1. افتح ببرنامج Word</a>
+<a class="b" id="web" target="_blank" rel="noopener">2. افتح بالمتصفح (الطريقة البطيئة)</a>
+<button class="b f" onclick="window.print()">3. اطبع التقرير</button>
+<p>زر 1 يحتاج Word منصّب ومسجّل دخول بحسابك. إذا سألك الجهاز «تفتح Word؟» وافق.</p>
+<section id="sheet"><header><b>عيادة الدكتور يونس الكبيسي للسونار والدوبلر</b><span>نسخة من تقرير سابق</span></header>
+<dl><dt>Patient's Name:</dt><dd dir="auto">مريض تجربة 1</dd><dt>Age:</dt><dd>58 years</dd><dt>Date:</dt><dd>2026/9/14</dd><dt>Referring doctor:</dt><dd dir="auto">د. تجربة أ</dd></dl>
+<div class="r"><h2>ULTRASOUND EXAMINATION OF ABDOMEN AND PELVIS:</h2><div>The liver shows mild fatty infiltration.</div><div>Portal vein is patent. Normal biliary passages.</div><div>The spleen appears normal in size.</div><div>Right kidney: 9 mm stone in the lower pole.</div><div>Left kidney: normal size, site and parenchymal thickness; no stone.</div><div>The prostate measures 42 gm.</div><div>No ascites.</div></div>
+<div class="n">طُبعت من نظام العيادة، والمرجع هو ملف التقرير الأصلي</div></section>
+</main><script>
+const C='4ddb5eadfb22c2a2',P=['Desktop','01 قوالب التقارير','US_Abdomen_Pelvis_Female_v2.docx'];
+// ofv = open for viewing: the old report cannot be overwritten by mistake
+document.getElementById('app').href='ms-word:ofv|u|https://d.docs.live.net/'+C+'/'+P.map(encodeURIComponent).join('/');
+document.getElementById('web').href='https://onedrive.live.com/personal/'+C+'/_layouts/15/doc.aspx?resid=e8515d01-17c9-4c5c-b36d-c791f0e0eb75&cid='+C;
+</script></body></html>
