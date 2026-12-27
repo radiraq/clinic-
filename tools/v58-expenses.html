@@ -1,0 +1,207 @@
+<style id="v58css">
+#expenses>.card:not(.x-new){display:none}
+.x-sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 4px}
+.x-sum span{color:var(--muted);font-size:15px}.x-sum b{font-size:34px;font-variant-numeric:tabular-nums}
+.x-sub{color:var(--muted);font-size:14px;margin:0 0 14px;line-height:1.8}
+.x-add{width:100%;min-height:56px;font-size:18px;font-weight:700;border-radius:14px;margin:4px 0 18px}
+.x-row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.x-row h4{margin:0;font-size:17px;font-weight:600}.x-row strong{font-size:19px;font-variant-numeric:tabular-nums;text-align:left}
+.x-row p{margin:0;color:var(--muted);font-size:14px;grid-column:1/-1;line-height:1.7}
+.x-row.void h4,.x-row.void strong{text-decoration:line-through;color:var(--muted)}
+.x-act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.x-act button{min-height:42px;padding:6px 14px;border-radius:10px;font-size:14px}
+.x-act .x-miss{border-color:#c98a1b;color:#e0a43a}
+.x-act .x-ok{color:var(--brand)}
+.x-day{margin:18px 0 0;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+.x-cat{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:9px 0;font-size:16px;font-variant-numeric:tabular-nums}
+.x-cat i{grid-column:1/-1;height:5px;border-radius:4px;background:var(--brand);display:block}
+.x-fil{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}.x-fil button{min-height:42px;border-radius:10px;padding:6px 14px}
+.x-fil .on{background:var(--soft);border-color:var(--brand)}
+#xDlg,#xView{width:min(520px,96vw);max-height:94vh;overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--ink);padding:18px}
+#xDlg h2,#xView h2{margin:0 0 12px;font-size:20px}
+#xDlg .x-l{display:block;margin:14px 0 6px;font-size:15px;color:var(--muted)}
+#xDlg input:not([type=file]){width:100%;min-height:50px;font-size:17px;border-radius:12px}
+#xDlg #xAmt{font-size:28px;font-weight:700;text-align:center}
+.x-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.x-chips.two{grid-template-columns:1fr 1fr}
+.x-chips button{min-height:48px;border-radius:12px;padding:6px;font-size:15px;line-height:1.35}
+.x-chips .on{background:var(--brand);color:#07202a;border-color:var(--brand);font-weight:700}
+.x-ph{display:flex;gap:8px}.x-ph button{flex:1;min-height:52px;border-radius:12px;font-weight:600}
+.x-th{display:flex;flex-wrap:wrap;gap:12px}.x-th:not(:empty){margin-top:12px}
+.x-th div{position:relative;width:72px;height:92px;border-radius:8px;background:#0d1520;color:#fff;display:flex;align-items:center;justify-content:center}
+.x-th img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.x-th button{position:absolute;top:-9px;left:-9px;width:32px;height:32px;min-height:0;padding:0;border-radius:50%;background:#c0392b;color:#fff;border:0}
+.x-err{color:#ff9a9a;min-height:22px;margin:12px 0 0;font-size:15px}
+.x-end{display:flex;gap:10px;margin-top:10px}.x-end button{min-height:52px;border-radius:12px;font-size:16px}.x-end .primary{flex:1}
+#xView img{width:100%;border-radius:10px;margin-bottom:12px;background:#fff}
+.x-fix{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 16px;font-size:15px;line-height:1.9}
+.x-fix b{font-weight:600}.x-chk{width:100%;min-height:50px;border-radius:12px;margin:4px 0 12px;font-weight:600}
+</style>
+<script id="v58js">
+/* v58 — expenses page (doctor + secretary) and accounts computed from the money ledger itself. */
+(function(){
+ const DOC=role()==='doctor',sec=$('expenses');if(!sec)return;
+ const CATS=['رواتب سكرتارية','ماء','جل السونار','أفلام','قرطاسية','تنظيف','ضيافة','كهرباء ومولدة','إنترنت وهاتف','إيجار','صيانة','نقل','إعلانات','أخرى'];
+ const SEC_HIDE=['إيجار','إعلانات'],MAXP=6;
+ const k=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format((n||0)/1000)+' ألف';
+ const dl=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'))+' '+Number(d.slice(8))+'/'+Number(d.slice(5,7));
+ const ref=(c,id)=>FB.doc(cloud.db,'clinics',CLINIC_ID,c,id);
+ const range=async(c,a,b)=>{const s=await FB.getDocs(FB.query(FB.collection(cloud.db,'clinics',CLINIC_ID,c),FB.where('day','>=',a),FB.where('day','<=',b)));return{items:s.docs.map(d=>d.data()),live:!(s.metadata&&s.metadata.fromCache)}};
+ const wait=p=>Promise.race([p,new Promise(r=>setTimeout(r,12000))]);
+ const alive=x=>!x.void,recN=x=>(Number(x.recN)||0)+(x.receipt?1:0);
+ const mine=x=>x.clinic===clinic();
+
+ // ---------- picture → small JPEG (any phone picture, any size) ----------
+ async function shrink(file){
+  const viaReader=()=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(Error('img'));im.src=r.result};r.onerror=()=>no(Error('read'));r.readAsDataURL(file)});
+  const im=window.createImageBitmap?await createImageBitmap(file,{imageOrientation:'from-image'}).catch(viaReader):await viaReader();
+  const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;if(!W||!H)throw Error('img');
+  let side=1500,q=.72,out='';
+  for(let t=0;t<7;t++){const z=Math.min(1,side/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*z);c.height=Math.round(H*z);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<380000)break;side=Math.round(side*.82);q=Math.max(.5,q-.05)}
+  try{im.close&&im.close()}catch{}
+  return out}
+ // Pictures live in their own records (same place as the referral pages), so the day's data stays light.
+ async function upload(x,imgs){const left=[];
+  await Promise.all(imgs.map(async(img,i)=>{const t=Date.now()+i;try{await wait(FB.setDoc(ref('referrals','exp-'+x.id+'_'+t.toString(36)+i),{pid:'exp-'+x.id,kind:'expense',day:x.day,clinic:CLINIC_ID,img,page:t,at:stamp(),by:roleName()}))}catch(e){console.warn('v58',e);left.push(img)}}));
+  if(!left.length)return;
+  const inline=left.slice(0,2);
+  await patch(x,y=>{y.recIn=(y.recIn||[]).concat(inline).slice(0,2);y.recN=Math.max(0,(Number(y.recN)||0)-(left.length-inline.length))},null);
+  if(left.length>inline.length)toast('⚠ بعض صور الوصل ما انحفظت؛ صوّروها مرة ثانية')}
+ async function pages(x){let out=[];try{const s=await FB.getDocs(FB.query(FB.collection(cloud.db,'clinics',CLINIC_ID,'referrals'),FB.where('pid','==','exp-'+x.id),FB.limit(20)));out=s.docs.map(d=>d.data()).filter(y=>!y.deleted&&y.img).sort((a,b)=>(a.page||0)-(b.page||0)).map(y=>y.img)}catch(e){console.warn('v58 read',e)}
+  return out.concat(x.recIn||[],x.receipt?[x.receipt]:[])}
+
+ // ---------- write ----------
+ const ledgerOf=x=>({id:x.id,at:x.at,day:x.day,clinic:x.clinic,amount:x.void?0:-x.amount,label:x.void?'مصروف ملغي — '+x.category:'مصروف — '+x.category,reason:(x.note||'')+(x.void?' — ألغي: '+x.void.reason:''),by:x.by,src:x.src||'box'});
+ // Today goes through the normal save; an older day (doctor only) is written to its own day and that day's report is rebuilt.
+ async function store(x,log){
+  if(x.day===day()){refreshSharedState();const i=S.expenses.findIndex(y=>y.id===x.id);if(i<0)S.expenses.push(x);else S.expenses[i]=x;
+   const l=ledgerOf(x),j=S.ledger.findIndex(y=>y.id===x.id);if(j<0)S.ledger.push(l);else S.ledger[j]=l;
+   if(log)audit(log);else save();render();return}
+  if(!navigator.onLine)throw Error('مصروف يوم سابق يحتاج إنترنت');
+  await FB.setDoc(ref('expenses',x.id),x);await FB.setDoc(ref('ledger',x.id),ledgerOf(x));
+  if(log)audit(log);TR.clear();for(const q in accCache)if(q.includes('|'))delete accCache[q];
+  await rebuild(x.day)}
+ async function patch(x0,fn,log){const cur=(S.expenses||[]).find(y=>y.id===x0.id)||(mon.items||[]).find(y=>y.id===x0.id)||x0,x=JSON.parse(JSON.stringify(cur));fn(x);
+  await store(x,log);if(mon.items){const i=mon.items.findIndex(y=>y.id===x.id);if(i>=0)mon.items[i]=x}draw();return x}
+ const canEdit=x=>alive(x)&&(DOC||(x.day===day()&&!x.ok));
+
+ // ---------- add / edit window ----------
+ let F=null,busy=false;
+ window.__expBusy=()=>!!($('xDlg')&&$('xDlg').open)||busy;
+ function form(x){
+  let d=$('xDlg');if(!d){d=el('dialog');d.id='xDlg';d.setAttribute('dir','rtl');document.body.append(d)}
+  F={x,cat:x?x.category:'',src:x?(x.src||'box'):(DOC?'doctor':'box'),pend:[]};
+  d.replaceChildren(el('h2',x?'تعديل المصروف':'مصروف جديد'));
+  const lab=t=>d.append(el('span',t,'x-l'));
+  lab('المبلغ بالألف');const amt=el('input');amt.id='xAmt';amt.inputMode='numeric';amt.autocomplete='off';amt.placeholder='مثال: 25';amt.setAttribute('aria-label','المبلغ بالألف');if(x)amt.value=x.amount/1000;d.append(amt);
+  lab('على شنو؟');const chips=el('div',undefined,'x-chips');
+  CATS.filter(c=>DOC||!SEC_HIDE.includes(c)).concat(x&&!CATS.includes(x.category)?[x.category]:[]).forEach(c=>{const b=btn(c,()=>{F.cat=c;[...chips.children].forEach(y=>y.classList.toggle('on',y===b));note.placeholder=c==='أخرى'?'اكتب شنو المصروف (لازم)':'تفاصيل (اختياري)'});b.type='button';if(c===F.cat)b.className='on';chips.append(b)});d.append(chips);
+  lab('منين اندفع؟');const src=el('div',undefined,'x-chips two');
+  [['box','من صندوق العيادة'],['doctor',DOC?'من عندي (مو من الصندوق)':'الدكتور دفعها']].forEach(([v,t])=>{const b=btn(t,()=>{F.src=v;[...src.children].forEach(y=>y.classList.toggle('on',y===b))});b.type='button';if(v===F.src)b.className='on';src.append(b)});d.append(src);
+  let dt=null;if(DOC&&!x){lab('التاريخ');dt=el('input');dt.type='date';dt.id='xDate';dt.value=day();dt.max=day();dt.setAttribute('aria-label','التاريخ');d.append(dt)}
+  lab('التفاصيل');const note=el('input');note.id='xNote';note.maxLength=200;note.placeholder='تفاصيل (اختياري)';note.setAttribute('aria-label','التفاصيل');if(x)note.value=x.note||'';d.append(note);
+  lab('الوصل'+(x&&recN(x)?' — محفوظ '+recN(x):''));
+  const ph=el('div',undefined,'x-ph'),th=el('div',undefined,'x-th'),mk=cam=>{const i=el('input');i.type='file';i.accept='image/*';i.hidden=true;if(cam)i.setAttribute('capture','environment');else i.multiple=true;i.onchange=()=>{const fs=[...i.files];i.value='';fs.slice(0,MAXP-F.pend.length).forEach(f=>{const y={img:''},my=F;y.ready=shrink(f).then(g=>{y.img=g;thumbs()}).catch(()=>{my.pend=my.pend.filter(z=>z!==y);thumbs();er.textContent='الصورة ما انفتحت؛ صوّرها مرة ثانية.'});F.pend.push(y)});thumbs()};return i};
+  const ci=mk(true),gi=mk(false),cb=btn('📷 صوّر الوصل',()=>ci.click()),gb=btn('🖼 من الصور',()=>gi.click());cb.type=gb.type='button';ph.append(cb,gb);d.append(ph,ci,gi,th);
+  function thumbs(){th.replaceChildren(...F.pend.map((y,i)=>{const b=el('div',y.img?undefined:'⏳');if(y.img){const im=el('img');im.src=y.img;im.alt='وصل '+(i+1);b.append(im)}const r=btn('✕',()=>{F.pend=F.pend.filter(z=>z!==y);thumbs()});r.type='button';r.setAttribute('aria-label','حذف الصورة');b.append(r);return b}));cb.textContent=F.pend.length?'📷 صورة ثانية':'📷 صوّر الوصل'}
+  const er=el('p','','x-err');er.setAttribute('role','alert');d.append(er);
+  const end=el('div',undefined,'x-end');let dup=false;
+  const ok=btn('✓ حفظ',async()=>{if(busy)return;er.textContent='';
+   const n=Number(toAsciiDigits(amt.value).trim()),nt=note.value.trim();
+   if(n>=1000&&n%1000===0)return void(er.textContent='اكتب المبلغ بالألف بدون أصفار: 25 مو 25000.');
+   if(!amt.value.trim()||!Number.isInteger(n)||n<1||n>10000)return void(er.textContent='اكتب المبلغ بالألف، رقم صحيح (مثال: 25).');
+   if(!F.cat)return void(er.textContent='اختار نوع المصروف.');
+   if(F.cat==='أخرى'&&!nt)return void(er.textContent='اكتب شنو المصروف بالتفاصيل.');
+   const dd=x?x.day:(dt&&dt.value||day());if(dd>day())return void(er.textContent='التاريخ بعده ما جاي.');
+   if(!x&&!dup&&dd===day()&&S.expenses.some(y=>mine(y)&&alive(y)&&y.category===F.cat&&y.amount===n*1000)){dup=true;ok.textContent='✓ إي، مصروف ثاني';return void(er.textContent='نفس المصروف ونفس المبلغ مسجل اليوم. إذا هو مصروف ثاني، اضغط الزر مرة ثانية.')}
+   busy=true;ok.disabled=true;const G=F;
+   try{await Promise.all(G.pend.map(y=>y.ready));const imgs=G.pend.map(y=>y.img).filter(Boolean);let saved;
+    if(x){const ch=[];if(n*1000!==x.amount)ch.push('المبلغ '+k(x.amount)+' ← '+k(n*1000));if(G.cat!==x.category)ch.push('النوع '+x.category+' ← '+G.cat);if(G.src!==(x.src||'box'))ch.push(G.src==='doctor'?'صار من الدكتور':'صار من الصندوق');if(nt!==(x.note||''))ch.push('التفاصيل');if(imgs.length)ch.push('وصل +'+imgs.length);
+     if(ch.length)saved=await patch(x,y=>{Object.assign(y,{amount:n*1000,category:G.cat,src:G.src,note:nt,recN:(Number(y.recN)||0)+imgs.length});delete y.ok;y.hist=(y.hist||[]).concat({at:stamp(),by:roleName(),text:ch.join(' • ')}).slice(-20)},'✎ تعديل مصروف '+x.category+' ('+x.day+') — '+ch.join(' • '))}
+    else{saved={id:uid(),at:stamp(),day:dd,clinic:clinic(),by:roleName(),category:G.cat,amount:n*1000,note:nt,src:G.src,recN:imgs.length};await store(saved,'مصروف '+G.cat+' — '+k(n*1000)+(G.src==='doctor'?' (من الدكتور)':'')+(dd!==day()?' — بتاريخ '+dd:'')+(imgs.length?' • وصل '+imgs.length:' • بدون وصل'))}
+    d.close();toast('✓ انحفظ المصروف');if(dd!==day())mon.key='';draw();
+    if(imgs.length&&saved)upload(saved,imgs).then(draw).catch(e=>{console.error('v58',e);toast('⚠ صورة الوصل ما انرفعت؛ أضفها من جديد')})
+   }catch(e){console.error('v58',e);er.textContent='ما انحفظ: '+(e&&(e.message||e.code)||e)}finally{busy=false;ok.disabled=false}});
+  ok.type='button';ok.className='primary';const no=btn('تراجع',()=>d.close());no.type='button';end.append(ok,no);d.append(end);
+  if(!d.open)d.showModal();if(!x)amt.focus()}
+ async function view(x){let d=$('xView');if(!d){d=el('dialog');d.id='xView';d.setAttribute('dir','rtl');d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d)}
+  const c=btn('إغلاق',()=>d.close());c.type='button';d.replaceChildren(el('h2','وصل '+x.category+' — '+k(x.amount)),el('p','⏳ جاري التحميل…'),c);d.showModal();
+  const im=await pages(x);d.replaceChildren(d.firstChild,...(im.length?im.map((s,i)=>{const e=el('img');e.src=s;e.alt='وصل '+(i+1);return e}):[el('p','⚠ الصورة بعدها ما وصلت. تأكد من الإنترنت.')]),c)}
+ async function kill(x){const r=await askDialog('ليش ينلغي مصروف '+x.category+' ('+k(x.amount)+')؟',{input:true,placeholder:'مثال: انكتب مرتين',ok:'إلغاء المصروف'});if(!r)return;
+  try{await patch(x,y=>{y.void={at:stamp(),by:roleName(),reason:r};y.hist=(y.hist||[]).concat({at:stamp(),by:roleName(),text:'إلغاء: '+r}).slice(-20)},'✕ إلغاء مصروف '+x.category+' '+k(x.amount)+' ('+x.day+') — '+r);toast('انلغى المصروف ورجع مبلغه للحساب')}catch(e){toast('ما انلغى: '+(e.message||e))}}
+
+ // ---------- page ----------
+ const card=el('div',undefined,'card x-new');sec.prepend(card);
+ const mon={key:'',m:day().slice(0,7),items:null,fil:'all',load:false};
+ function row(x){const r=el('div',undefined,'x-row'+(x.void?' void':''));r.append(el('h4',x.category),el('strong',k(x.amount)));
+  r.append(el('p',[x.note,x.src==='doctor'?'من الدكتور':'من الصندوق',x.by+' '+time(x.at),x.void?'ملغي: '+x.void.reason+' ('+x.void.by+')':'',(x.hist||[]).length&&!x.void?'تعدّل: '+x.hist[x.hist.length-1].text:''].filter(Boolean).join(' • ')));
+  const a=el('div',undefined,'x-act'),add=(t,fn,c)=>{const b=btn(t,fn);b.type='button';if(c)b.className=c;a.append(b)};
+  if(recN(x))add('📄 الوصل'+(recN(x)>1?' ('+recN(x)+')':''),()=>view(x));else if(canEdit(x))add('📷 بدون وصل — أضفه',()=>form(x),'x-miss');
+  if(canEdit(x)){add('✎ تعديل',()=>form(x));add('✕ إلغاء',()=>kill(x))}
+  if(DOC&&alive(x))add(x.ok?'✓ مدقق':'تدقيق',()=>patch(x,y=>{if(y.ok)delete y.ok;else y.ok={at:stamp()}},null).catch(e=>toast(e.message||String(e))),x.ok?'x-ok':'');
+  if(a.children.length)r.append(a);return r}
+ const today=()=>(S.expenses||[]).filter(mine).map(x=>x.day?x:Object.assign({},x,{day:day()}));
+ const total=L=>L.filter(alive).reduce((n,x)=>n+x.amount,0);
+ function draw(){if(page!=='expenses')return;
+  const addB=btn('＋ مصروف جديد',()=>form(null));addB.type='button';addB.className='primary x-add';
+  if(!DOC){const L=today(),box=L.filter(x=>x.src!=='doctor');card.replaceChildren(el('h2','مصاريف اليوم'));const s=el('div',undefined,'x-sum');s.append(el('span','طلع من الصندوق'),el('b',k(total(box))));card.append(s);
+   const o=total(L)-total(box),miss=L.filter(x=>alive(x)&&!recN(x)).length;card.append(el('p',[o?'دفعها الدكتور: '+k(o):'',miss?'بدون وصل: '+miss:''].filter(Boolean).join(' • '),'x-sub'),addB);
+   if(!L.length)card.append(el('p','ماكو مصاريف مسجلة اليوم.','muted'));L.slice().reverse().forEach(x=>card.append(row(x)));return}
+  drawMonth(addB)}
+ async function drawMonth(addB){const cur=mon.m===day().slice(0,7),[a,b]=monthBounds(mon.m);
+  if(mon.key!==mon.m&&!mon.load&&cloud.user){mon.load=true;const want=mon.m;range('expenses',a,b).then(r=>{if(want===mon.m){mon.items=r.items.filter(mine);mon.key=want}}).catch(e=>{console.error('v58',e);toast('تعذر جلب المصاريف؛ تحقق من الإنترنت')}).finally(()=>{mon.load=false;if(mon.key===mon.m||want!==mon.m)draw()})}
+  const ready=mon.key===mon.m,L=(ready?mon.items.filter(x=>x.day!==day()):[]).concat(cur?today():[]);
+  const nav=el('div',undefined,'acc-nav'),go=n=>{mon.m=shiftMonth(mon.m,n);mon.items=null;mon.key='';draw()},pv=btn('▶',()=>go(-1)),nx=btn('◀',()=>go(1),cur);pv.type=nx.type='button';pv.setAttribute('aria-label','الشهر السابق');nx.setAttribute('aria-label','الشهر التالي');nav.append(pv,el('h2','مصاريف '+monthName(mon.m)),nx);
+  const s=el('div',undefined,'x-sum');s.append(el('span','مجموع الشهر'),el('b',k(total(L))));
+  const dr=total(L.filter(x=>x.src==='doctor')),miss=L.filter(x=>alive(x)&&!recN(x)),todo=L.filter(x=>alive(x)&&!x.ok);
+  card.replaceChildren(nav,s,el('p','من الصندوق '+k(total(L)-dr)+' • من عندك '+k(dr),'x-sub'),addB);
+  if(!ready){card.append(el('p','⏳ جارٍ تحميل الشهر…','muted'));return}
+  const by={};L.filter(alive).forEach(x=>by[x.category]=(by[x.category]||0)+x.amount);const E=Object.entries(by).sort((p,q)=>q[1]-p[1]);
+  if(E.length){card.append(el('h3','وين راحت'));E.forEach(([c,n])=>{const r=el('div',undefined,'x-cat'),i=el('i');i.style.width=Math.max(3,Math.round(n/E[0][1]*100))+'%';r.append(el('span',c),el('b',k(n)),i);card.append(r)})}
+  const fl=el('div',undefined,'x-fil');[['all','الكل ('+L.length+')'],['miss','بدون وصل ('+miss.length+')'],['todo','ما مدقق ('+todo.length+')']].forEach(([v,t])=>{const q=btn(t,()=>{mon.fil=v;draw()});q.type='button';if(mon.fil===v)q.className='on';fl.append(q)});
+  const ex=btn('⇩ إكسل',()=>csv(L));ex.type='button';fl.append(ex);card.append(fl);
+  const V=(mon.fil==='miss'?miss:mon.fil==='todo'?todo:L).slice().sort((p,q)=>String(q.day+q.at).localeCompare(String(p.day+p.at)));let d='';
+  if(!V.length)card.append(el('p','ماكو شي هنا.','muted'));
+  V.forEach(x=>{if(x.day!==d){d=x.day;const h=el('p',undefined,'x-day');h.append(el('span',dl(d)),el('span',k(total(V.filter(y=>y.day===d)))));card.append(h)}card.append(row(x))})}
+ function csv(L){const safe=x=>'"'+String(x).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"',R=[['التاريخ','النوع','المبلغ (ألف)','من','التفاصيل','سجله','وصل','مدقق','ملغي'],...L.slice().sort((a,b)=>String(a.day).localeCompare(String(b.day))).map(x=>[x.day,x.category,x.amount/1000,x.src==='doctor'?'الدكتور':'الصندوق',x.note||'',x.by,recN(x)||'لا',x.ok?'نعم':'لا',x.void?x.void.reason:''])];
+  const l=el('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+R.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));l.download='expenses-'+mon.m+'.csv';l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1000)}
+ renderExpenses=function(){draw()};
+ if(!DOC)return;
+
+ // ================= doctor: month / range numbers come from the ledger, not from the daily report =================
+ // The daily report is a copy that any screen may write; a screen with an old or half-loaded day used to leave a wrong copy behind.
+ var TR=new Map();const FIX='clinicLive.v58fix.'+CLINIC_ID;
+ const fixes=()=>{try{return JSON.parse(localStorage.getItem(FIX)||'[]')}catch{return[]}};
+ const yest=()=>bagDate(1);
+ function truth(from,to){const b=to<yest()?to:yest();if(b<from)return Promise.resolve({days:{},live:true});const key=from+'|'+b;
+  if(!TR.has(key)){const p=range('ledger',from,b).then(r=>{const g={};r.items.filter(mine).forEach(l=>(g[l.day]??=[]).push(l));if(!r.live)TR.delete(key);return{days:g,live:r.live}});p.catch(()=>TR.delete(key));TR.set(key,p)}return TR.get(key)}
+ async function rebuild(d,was){const [P,L,C]=await Promise.all(['patients','ledger','closes'].map(c=>range(c,d,d)));if(!P.live||!L.live||!C.live)return null;
+  const r=buildReport(d,P.items,L.items,C.items);await FB.setDoc(ref('reports',d),r);
+  if(was!==undefined&&was!==r.net){const f=fixes().filter(x=>x.d!==d);f.push({d,a:was,b:r.net});try{localStorage.setItem(FIX,JSON.stringify(f.slice(-60)))}catch{}audit('🔧 تصحيح حساب يوم '+d+' — چان '+k(was)+' وصار '+k(r.net))}return r}
+ const M=['collected','refunds','expenses','net'],_fr=fetchReports;
+ fetchReports=async function(from,to){let items=await _fr(from,to);const T=await truth(from,to),have=new Map(items.map(x=>[x.day,x])),bad=[];
+  for(const d in T.days){const r=buildReport(d,[],T.days[d],[]),h=have.get(d);if(h&&M.every(m=>(h[m]||0)===(r[m]||0)))continue;bad.push([d,h?h.net||0:0]);const x=Object.assign(h?{}:r,h||{});M.forEach(m=>x[m]=r[m]);have.set(d,x)}
+  for(const [d,h] of have)if(d<day()&&d<=yest()&&!T.days[d]&&T.live&&M.some(m=>h[m])){bad.push([d,h.net||0]);have.set(d,Object.assign({},h,{collected:0,refunds:0,expenses:0,net:0}))}
+  if(T.live&&navigator.onLine)for(const [d,was] of bad.slice(0,40)){try{const r=await rebuild(d,was);if(r)have.set(d,r)}catch(e){console.error('v58 rebuild',d,e)}}
+  if(bad.length)for(const q in accCache)if(q.includes('|'))delete accCache[q];
+  return[...have.values()]};
+ const _agg=renderAgg;
+ renderAgg=function(root,items,prev,opts){const ds=new Set(items.map(x=>x.day)),f=fixes().filter(x=>ds.has(x.d));
+  if(f.length){const b=el('div',undefined,'x-fix');b.append(el('b','🔧 تصلّحت '+f.length+' أيام چان رقمها غلط'));f.sort((p,q)=>p.d.localeCompare(q.d)).forEach(x=>b.append(el('div',dl(x.d)+': چان '+k(x.a)+' وصار '+k(x.b))));root.append(b)}
+  _agg.apply(this,arguments);
+  const c=btn('🔍 افحص حسابات هذه الفترة',()=>check(items,c,out)),out=el('div');c.type='button';c.className='x-chk';root.append(c,out)};
+ // Patient by patient: what the patient's card says he paid against what the ledger holds.
+ async function check(items,b,out){const ds=items.map(x=>x.day).sort();if(!ds.length)return;b.disabled=true;out.replaceChildren(el('p','⏳ جارٍ الفحص…','muted'));
+  try{const [P,L]=await Promise.all([range('patients',ds[0],ds[ds.length-1]),range('ledger',ds[0],ds[ds.length-1])]);const sum={},R=[];
+   L.items.filter(mine).forEach(l=>{if(l.patientId)sum[l.patientId]=(sum[l.patientId]||0)+l.amount});
+   L.items.filter(l=>mine(l)&&!l.patientId&&/^استرداد/.test(l.label||'')).forEach(l=>{const p=P.items.find(q=>q.day===l.day&&String(l.reason||'').startsWith(q.name+' — '));if(p)sum[p.id]=(sum[p.id]||0)+l.amount});
+   const ids=new Set(P.items.map(p=>p.id));
+   P.items.filter(mine).forEach(p=>{const s=sum[p.id]||0,pd=p.paid||0,due=(p.base||0)-(p.discount||0);
+    if(s!==pd)R.push([p.day,p.name+': بطاقته مكتوب بيها دافع '+k(pd)+' والصندوق مسجل '+k(s)]);
+    else if(p.status==='مكتمل'&&due>0&&!pd&&!p.refunded)R.push([p.day,p.name+': انفحص وما دافع '+k(due)])});
+   L.items.filter(l=>mine(l)&&l.patientId&&!ids.has(l.patientId)&&l.amount).forEach(l=>R.push([l.day,(l.reason||'حركة')+': '+k(l.amount)+' بدون بطاقة مريض']));
+   out.replaceChildren();const x=el('div',undefined,'x-fix');x.append(el('b',R.length?'⚠ '+R.length+' شغلات تحتاج مراجعة':'✓ كل المرضى مطابقين للصندوق ('+P.items.length+' مريض)'));R.sort((p,q)=>q[0].localeCompare(p[0])).forEach(r=>x.append(el('div',dl(r[0])+' — '+r[1])));out.append(x)
+  }catch(e){console.error('v58 check',e);out.replaceChildren(el('p','تعذر الفحص؛ تحقق من الإنترنت.','muted'))}finally{b.disabled=false}}
+ window.__v58={truth,rebuild,fixes};
+})();
+</script>
