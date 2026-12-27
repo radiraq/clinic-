@@ -256,7 +256,7 @@ setInterval(()=>{try{if(list().some(p=>p.status===OUT))scheduleRender()}catch{}}
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const ta=el('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok}}
 function cpBtn(label,value,cls,p){const b=el('button',undefined,'cp'+(cls?' '+cls:''));b.type='button';b.append(el('span',label),el('small','⧉'));b.title='اضغط للنسخ';b.onclick=async e=>{e.stopPropagation();if(await copyText(value)){try{window.onCopied&&window.onCopied(p)}catch(e){}b.classList.add('ok');b.lastChild.textContent='✓';toast('تم النسخ: '+value);setTimeout(()=>{b.classList.remove('ok');b.lastChild.textContent='⧉'},1500)}else toast('تعذر النسخ؛ حدّد النص وانسخه يدويًا')};return b}
-var BUILD='20261227193257';
+var BUILD='20261227193353';
 
 // ===== Cloud version 0.3 (Firebase) — identical in both screens =====
 var CLINIC_ID='karma',DOCTOR_EMAIL='doctor@fallujah.clinic',EMAIL_DOMAIN='fallujah.clinic';
@@ -1846,11 +1846,15 @@ monthLine();
   let d=$('xDlg');if(!d){d=el('dialog');d.id='xDlg';d.setAttribute('dir','rtl');document.body.append(d)}
   F={x,cat:x?x.category:'',src:x?(x.src||'box'):(DOC?'doctor':'box'),pend:[],id:uid()};
   d.replaceChildren(el('h2',x?'تعديل المصروف':'مصروف جديد'));
-  const op=el('details',undefined,'x-fold'),os=el('summary',''),TOP=DOC?[SAL,'ماء','جل السونار','ضيافة','قرطاسية']:['ماء','جل السونار','ضيافة','تنظيف','قرطاسية'];op.append(os);const osum=()=>{os.textContent=dt?(dt.value===day()?'اليوم':dl(dt.value||day()))+' — تغيير التاريخ':'تفاصيل (اختياري)'};let dt=null;
+  const op=el('details',undefined,'x-fold'),os=el('summary',''),TOP=DOC?[SAL,'ماء','جل السونار','ضيافة']:['ماء','جل السونار','ضيافة','تنظيف'];op.append(os);const osum=()=>{os.textContent=dt?(dt.value===day()?'اليوم':dl(dt.value||day()))+' — تغيير التاريخ':'تفاصيل (اختياري)'};let dt=null;
   const lab=(t,w)=>(w||d).append(el('span',t,'x-l'));
   lab('المبلغ بالألف');const amt=el('input');amt.id='xAmt';amt.inputMode='numeric';amt.autocomplete='off';amt.placeholder='مثال: 25';amt.setAttribute('aria-label','المبلغ بالألف');if(x)amt.value=x.amount/1000;amt.onfocus=()=>setTimeout(()=>amt.select(),0);d.append(amt);
   lab('على شنو؟');const chips=el('div',undefined,'x-chips');
-  CATS.filter(c=>DOC||!SEC_HIDE.includes(c)).concat(x&&!CATS.includes(x.category)?[x.category]:[]).forEach(c=>{const b=btn(cn(c),()=>{F.cat=c;[...chips.children].forEach(y=>y.classList.toggle('on',y===b));note.placeholder=c==='أخرى'?'اكتب شنو المصروف (لازم)':c===SAL?'اسم الموظف':'تفاصيل (اختياري)';place();if(c==='أخرى'||c===SAL)note.focus()});b.type='button';if(c===F.cat)b.className='on';if(!TOP.includes(c)&&c!==F.cat)b.hidden=true;chips.append(b)});const mo=btn('غيرها ▾',()=>{[...chips.children].forEach(y=>y.hidden=false);mo.remove()});mo.type='button';chips.append(mo);d.append(chips);
+  const kinds=new Map(),addKind=(c,vis)=>{const b=btn(cn(c),()=>{F.cat=c;[...chips.children].forEach(y=>y.classList.toggle('on',y===b));note.placeholder=c==='أخرى'?'اكتب شنو المصروف (لازم)':c===SAL?'اسم الموظف':'تفاصيل (اختياري)';place();if(c==='أخرى'||c===SAL)note.focus()});b.type='button';if(c===F.cat)b.className='on';if(!vis&&!TOP.includes(c)&&c!==F.cat)b.hidden=true;kinds.set(normText(cn(c)),b);if(nk.parentNode===chips)chips.insertBefore(b,nk);else chips.append(b);return b};
+  const nk=btn('＋ شي جديد',async()=>{const f0=F,v=await askDialog('شنو اسم المصروف الجديد؟',{input:true,placeholder:'مثال: مولدة أهلية',ok:'إضافة'});if(!v||F!==f0||!d.open)return;const c=v.replace(/\s+/g,' ').trim().slice(0,40),old=kinds.get(normText(c));if(!old&&!DOC&&SEC_HIDE.some(h=>normText(h)===normText(c)))return void(er.textContent='هذا النوع يسجله الدكتور من شاشته.');const b=old||addKind(c,true);b.hidden=false;b.click()});nk.type='button';nk.className='x-nk';
+  const mo=btn('غيرها ▾',()=>{[...chips.children].forEach(y=>y.hidden=false);mo.remove()});mo.type='button';
+  CATS.filter(c=>DOC||!SEC_HIDE.includes(c)).concat(x&&!CATS.includes(x.category)?[x.category]:[]).forEach(c=>addKind(c));chips.append(nk,mo);d.append(chips);
+  {const f0=F,put=()=>{if(F===f0)myKinds.forEach(c=>{if(!kinds.has(normText(c)))addKind(c,true)})};put();loadKinds().then(put)}
   const nw=el('div');d.append(nw);lab('منين اندفع؟');const src=el('div',undefined,'x-chips two');
   [['box','من الصندوق'],['doctor',DOC?'من عندي':'الدكتور دفعها']].forEach(([v,t])=>{const b=btn(t,()=>{F.src=v;[...src.children].forEach(y=>y.classList.toggle('on',y===b));osum()});b.type='button';if(v===F.src)b.className='on';src.append(b)});d.append(src);
   if(DOC&&!x){lab('التاريخ',op);dt=el('input');dt.onchange=osum;dt.type='date';dt.id='xDate';dt.value=day();dt.max=day();dt.setAttribute('aria-label','التاريخ');op.append(dt)}
@@ -1877,13 +1881,17 @@ monthLine();
     if(x){const ch=[];if(n*1000!==x.amount)ch.push('المبلغ '+k(x.amount)+' ← '+k(n*1000));if(G.cat!==x.category)ch.push('النوع '+x.category+' ← '+G.cat);if(G.src!==(x.src||'box'))ch.push(G.src==='doctor'?'صار من الدكتور':'صار من الصندوق');if(nt!==(x.note||''))ch.push('التفاصيل');if(imgs.length)ch.push('وصل +'+imgs.length);
      if(ch.length)saved=await patch(x,y=>{Object.assign(y,{amount:n*1000,category:G.cat,src:G.src,note:nt,recN:(Number(y.recN)||0)+imgs.length});delete y.ok;y.hist=(y.hist||[]).concat({at:stamp(),by:roleName(),text:ch.join(' • ')}).slice(-20)},'✎ تعديل مصروف '+x.category+' ('+x.day+') — '+ch.join(' • '))}
     else{saved={id:G.id,at:stamp(),day:dd,clinic:clinic(),by:roleName(),category:G.cat,amount:n*1000,note:nt,src:G.src,recN:imgs.length};await store(saved,'مصروف '+G.cat+' — '+k(n*1000)+(G.src==='doctor'?' (من الدكتور)':'')+(dd!==day()?' — بتاريخ '+dd:'')+(imgs.length?' • وصل '+imgs.length:' • بدون وصل'))}
-    d.close();openG.add(G.cat);if(DOC&&mon.m!==dd.slice(0,7)){mon.m=dd.slice(0,7);mon.items=null;mon.key=''}if(dd!==day())mon.key='';toast('✓ انحفظ — '+dl(dd));draw();
+    keepKind(G.cat).catch(e=>console.warn('v61',e));d.close();openG.add(G.cat);if(DOC&&mon.m!==dd.slice(0,7)){mon.m=dd.slice(0,7);mon.items=null;mon.key=''}if(dd!==day())mon.key='';toast('✓ انحفظ — '+dl(dd));draw();
     if(G.src==='box'){(dd===day()?Promise.resolve({items:S.closes||[]}):range('closes',dd,dd)).then(r=>{if(r.items.some(mine))toast('⚠ صندوق '+dl(dd)+' چان مغلوق قبل هذا المصروف؛ عيدوا غلقه')}).catch(()=>{})}
     if(imgs.length&&saved)upload(saved,imgs).then(draw).catch(e=>{console.error('v58',e);toast('⚠ صورة الوصل ما انرفعت؛ أضفها من جديد')})
    }catch(e){console.error('v58',e);er.textContent='ما انحفظ: '+(e&&(e.message||e.code)||e)}finally{busy=false;ok.disabled=false}});
   ok.type='button';ok.className='primary';const no=btn('تراجع',()=>d.close());no.type='button';end.append(ok,no);d.append(end);
   const again=()=>{if(dup){dup=false;ok.textContent='✓ حفظ'}er.textContent=''};d.oninput=again;chips.addEventListener('click',again);
   if(!d.open)d.showModal();if(!x)amt.focus()}
+ let myKinds=[];
+ const cfgMain=()=>FB.doc(cloud.db,'clinics',CLINIC_ID,'config','main');
+ async function loadKinds(){try{const q=await FB.getDoc(cfgMain()),L=q.exists()&&q.data().expenseKinds;if(Array.isArray(L))myKinds=L.filter(c=>typeof c==='string'&&c)}catch(e){console.warn('v61',e)}return myKinds}
+ async function keepKind(c){if(CATS.includes(c)||c==='إنترنت وهاتف')return;await loadKinds();if(myKinds.some(y=>normText(y)===normText(c)))return;myKinds=myKinds.concat(c).slice(-40);await FB.setDoc(cfgMain(),{expenseKinds:myKinds},{merge:true})}
  async function view(x){let d=$('xView');if(!d){d=el('dialog');d.id='xView';d.setAttribute('dir','rtl');d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d)}
   const c=btn('إغلاق',()=>d.close());c.type='button';d.replaceChildren(el('h2','وصل '+x.category+' — '+k(x.amount)),el('p','⏳ جاري التحميل…'),c);d.showModal();
   const im=await pages(x);d.replaceChildren(d.firstChild,...(im.length?im.map((s,i)=>{const e=el('img');e.src=s;e.alt='وصل '+(i+1);return e}):[el('p','⚠ الصورة بعدها ما وصلت. تأكد من الإنترنت.')]),c)}
@@ -2058,6 +2066,7 @@ body:not(.lz) #lz .lz-in{display:none}
 })();
 </script>
 <style id="v60css">/*v60 v61*/
+.x-chips .x-nk{border-style:dashed;border-color:var(--brand);color:var(--brand)}
 .g-box>summary small{display:block;font-size:14px;font-weight:400;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}.g-box>summary i,.g-box>summary b{white-space:nowrap}.x-b p.x-nt{color:var(--ink);font-size:16px;overflow-wrap:anywhere}
 .g-box{border:1px solid var(--line);border-radius:14px;margin:0 0 10px;overflow:hidden}
 .g-box>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:62px;padding:8px 14px;font-size:18px}
