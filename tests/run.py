@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Isolated tests for the clinic screens: invented patients, no network, no real database.
+usage: python3 tests/run.py [folder-with-screens] [suffix: '' or '-karma']"""
+import datetime, json, pathlib, sys
+from playwright.sync_api import sync_playwright
+H=pathlib.Path(__file__).resolve().parent
+OLD=None  # folder with the previous version, for the mixed-version tests
+R=pathlib.Path(sys.argv[1] if len(sys.argv)>1 else H.parent/'test'); SFX=sys.argv[2] if len(sys.argv)>2 else ''
+OLD=pathlib.Path(sys.argv[3]) if len(sys.argv)>3 else None
+MOCK=(H/'fake-firebase.js').read_text()
+if SFX: MOCK=MOCK.replace('fallujah/','karma/').replace("clinic:'fallujah'","clinic:'karma'").replace("C='الفلوجة'","C='الكرمة'")
+def route(r):
+    u=r.request.url
+    if not u.startswith('http://demo.localhost/'): return r.abort()
+    n=u.split('demo.localhost/')[1].split('?')[0]
+    if n=='fb-bundle-test.js': return r.fulfill(body=MOCK,content_type='application/javascript')
+    base=R
+    if n.startswith('old/'):n=n[4:];base=OLD
+    if n=='fb-bundle-test.js': return r.fulfill(body=MOCK,content_type='application/javascript')
+    try:b=(base/n).read_bytes()
+    except Exception:return r.fulfill(status=404,body='')
+    r.fulfill(body=b,content_type='text/html; charset=utf-8' if n.endswith('html') else 'text/plain')
+class W:
+    def __init__(s,p):
+        s.b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);s.c=s.b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Asia/Baghdad',locale='ar-IQ');s.c.route('**/*',route);s.pages=[]
+    def open(s,name,u):
+        g=s.c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)[:300]));g.add_init_script(f"window.__U='{u}'")
+        g.clock.install(time=datetime.datetime(2026,12,28,15,30,tzinfo=datetime.timezone.utc));g.goto(f'http://demo.localhost/{name}{SFX}-test.html');s.pages.append(g);s.tick(4000);return g
+    def tick(s,ms=3000):
+        for _ in range(4):
+            for g in s.pages:g.clock.run_for(ms//4);g.wait_for_timeout(50)
+REG="""a=>{document.querySelector('#nav [data-page=registration]').click();document.getElementById('name').value=a[0];document.getElementById('age').value=30;if(a[1])document.getElementById('phone').value=a[1];const f=document.getElementById('patientForm');for(let i=0;i<(a[2]||1);i++)f.requestSubmit()}"""
+ED="""a=>{editPatient(S.patients.find(p=>p.no===a[0]));const d=document.getElementById('editDlg');[...d.querySelectorAll('label')].find(l=>l.textContent.includes('السعر (ألف)')).querySelector('input').value=a[1];[...d.querySelectorAll('button')].find(b=>b.textContent.includes('حفظ')).click()}"""
+ASK="""v=>{const d=document.getElementById('askDlg');if(!d||!d.open)return null;const t=d.querySelector('h2').textContent,i=d.querySelector('input');if(v===false){[...d.querySelectorAll('button')].pop().click();return t}if(i)i.value=v;d.querySelector('button.primary').click();return t}"""
+find=lambda g,n:g.evaluate("n=>S.patients.filter(p=>p.name.includes(n)).map(p=>[p.no,p.status,p.paid])",n)
+led=lambda g,i:g.evaluate("i=>S.ledger.filter(l=>l.patientId===i).map(l=>[l.amount,l.reason,!!l.afterClose])",i)
+INS="()=>S.patients.filter(p=>p.status==='داخل الفحص').map(p=>p.no)"
+TESTS={}
+def test(t):
+    def d(f):TESTS[t]=f;return f
+    return d
+@test('جهازين يسجلون سوا: دور مختلف')
+def a(w):
+    s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate(REG,['جهاز أول']);k.evaluate(REG,['جهاز ثاني']);w.tick(12000)
+    x=find(s,'جهاز');y=find(k,'جهاز');return len({q[0] for q in x})==2 and sorted(x)==sorted(y),x
+@test('تسجيل بدون نت ثم رجوعه: دور مختلف وما ضاع أحد')
+def b(w):
+    s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate("window.__off=true");s.evaluate(REG,['نت مقطوع']);w.tick();k.evaluate(REG,['نت شغال']);w.tick();s.evaluate("__online()");w.tick(12000);x=find(k,'نت');return len(x)==2 and len({q[0] for q in x})==2,x
+@test('ثلاث أجهزة و30 تسجيل: كل الأدوار مختلفة')
+def c(w):
+    g=[w.open('secretary','u1'),w.open('writer','u2'),w.open('doctor','doc')]
+    for r in range(10):
+        for i,q in enumerate(g):q.evaluate(REG,[f'حمل {r}-{i}'])
+        w.tick(2000)
+    w.tick(30000);n=[q.evaluate("()=>S.patients.filter(p=>p.name.startsWith('حمل')).map(p=>p.no)") for q in g];return all(len(x)==30 and len(set(x))==30 for x in n) and sorted(n[0])==sorted(n[1])==sorted(n[2]),[len(x) for x in n]+[len(set(n[0]))]
+@test('نفس المريض مرتين: يسأل، والرفض ما يسجل')
+def d(w):
+    s=w.open('secretary','u1');s.evaluate(REG,['مكرر واحد','07701112223']);w.tick();s.evaluate(REG,['مكرر واحد','07701112223']);w.tick();t=s.evaluate(ASK,False);w.tick();return bool(t) and len(find(s,'مكرر'))==1,[t,find(s,'مكرر')]
+@test('نفس المريض مرتين: الموافقة تسجله')
+def e(w):
+    s=w.open('secretary','u1');s.evaluate(REG,['مكرر واحد']);w.tick();s.evaluate(REG,['مكرر واحد']);w.tick();s.evaluate(ASK,'x');w.tick(9000);x=find(s,'مكرر');return len(x)==2 and len({q[0] for q in x})==2,x
+@test('تنزيل السعر بعد القبض: يطلب سبب ويوصل للدكتور')
+def f(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate(ED,[1,'0']);w.tick();t=s.evaluate(ASK,'فحص غلط');w.tick();l=led(s,'p0');m=doc.evaluate("()=>S.messages.map(m=>m.text).find(t=>t.includes('إرجاع'))||''");return bool(t) and any(q[0]==-20000 and 'فحص غلط' in q[1] for q in l) and 'فحص غلط' in m,[t,l,m]
+@test('تنزيل السعر بدون سبب: ما يصير شي')
+def g(w):
+    s=w.open('secretary','u1');s.evaluate(ED,[1,'0']);w.tick();s.evaluate(ASK,False);w.tick();l=led(s,'p0');return len(l)==1,l
+@test('زيادة السعر: تشتغل بدون سؤال')
+def h(w):
+    s=w.open('secretary','u1');s.evaluate(ED,[1,'25']);w.tick();l=led(s,'p0');return [q[0] for q in l]==[20000,5000],l
+@test('حركة بعد الإغلاق: تنعلّم ويطلع تنبيه للدكتور')
+def i(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');doc.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['بعد الإغلاق']);w.tick(5000);doc.evaluate("document.querySelector('#nav [data-page=cash]').click()");w.tick(4000)
+    m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('بعد الإغلاق')).map(l=>!!l.afterClose)");t=doc.evaluate("()=>(document.getElementById('v62late')||{}).textContent||''");return m==[True] and '1 حركة' in t,[m,t]
+@test('أمر إيقاف الدخول ما يضيع من جهاز راجع')
+def j(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("window.__off=true");s.evaluate("()=>{S.nextPatient[clinic()]='p7';save()}");doc.evaluate("()=>{S.paused[clinic()]=true;save()}");w.tick();s.evaluate("__online()");w.tick();x=doc.evaluate("()=>[S.paused[clinic()],S.nextPatient[clinic()]]");return x==[True,'p7'],x
+@test('مريضين داخل الفحص: تنبيه وزر يحلها')
+def k(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("()=>transition(S.patients.find(p=>p.status==='داخل الفحص'),'مكتمل')");w.tick();s.evaluate("window.__off=true");s.evaluate("()=>transition(S.patients.find(p=>p.no===6),'داخل الفحص')");doc.evaluate("()=>transition(S.patients.find(p=>p.no===7),'داخل الفحص')");w.tick();s.evaluate("__online()");w.tick(5000)
+    v=[q.evaluate("()=>!!document.getElementById('v62two')") for q in(s,doc)];
+    if v[1]:doc.evaluate("()=>document.querySelectorAll('#v62two button')[1].click()");w.tick(5000)
+    z=doc.evaluate(INS);return v==[True,True] and len(z)==1 and not doc.evaluate("()=>!!document.getElementById('v62two')"),[v,z]
+@test('إلغاء من جهازين: إرجاع مرة وحدة')
+def l(w):
+    C="()=>{cancel(S.patients.find(p=>p.no===6));const d=document.getElementById('askDlg');d.querySelector('input').value='سبب';d.querySelector('button.primary').click()}"
+    s=w.open('secretary','u1');q=w.open('writer','u2');s.evaluate("window.__off=true");s.evaluate(C);q.evaluate(C);w.tick();s.evaluate("__online()");w.tick(8000);x=[r[0] for r in led(s,'p5')];return x==[25000,-25000],x
+@test('ضغط مزدوج على التسجيل: مرة وحدة')
+def m(w):
+    s=w.open('secretary','u1');s.evaluate(REG,['مزدوج','',2]);w.tick();x=find(s,'مزدوج');return len(x)==1,x
+@test('الخروج ممنوع وأكو تسجيل ما انرفع')
+def n(w):
+    s=w.open('secretary','u1');s.evaluate("()=>{cloud.pending={patients:2}}");s.evaluate("()=>{window.__o=0;FB.signOut=()=>{window.__o=1}}");s.evaluate("()=>{window.__safeLogout&&window.__safeLogout()}");w.tick(500);t=s.evaluate("()=>document.getElementById('askDlg')?.textContent||''");return 'ما ينفع الخروج' in t,t[:80]
+@test('مجموع الحركات يساوي الصافي والصفحات بدون أخطاء')
+def o(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');q=w.open('writer','u2');s.evaluate(REG,['حساب']);w.tick(4000);x=[g.evaluate("()=>[net(),S.ledger.reduce((a,l)=>a+l.amount,0)]") for g in w.pages];return all(p[0]==p[1] for p in x) and x[0]==x[1]==x[2],x
+@test('إدخال مريض ثاني والأول بعده داخل: ممنوع')
+def q1(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');a0=doc.evaluate(INS);s.evaluate("()=>transition(S.patients.find(p=>p.no===7),'داخل الفحص')");w.tick();doc.evaluate("()=>transition(S.patients.find(p=>p.no===7),'داخل الفحص')");w.tick();z=doc.evaluate(INS);return len(a0)==1 and z==a0,[a0,z]
+@test('تنزيل السعر من جهازين والنت مقطوع: الصندوق يطابق المدفوع')
+def q2(w):
+    s=w.open('secretary','u1');q=w.open('writer','u2');s.evaluate("window.__off=true")
+    for g in(s,q):
+        g.evaluate(ED,[6,'10']);w.tick(1000);g.evaluate(ASK,'غلط بالسعر');w.tick(1000)
+    s.evaluate("__online()");w.tick(9000);l=led(s,'p5');pd=s.evaluate("()=>S.patients.find(p=>p.no===6).paid");return sum(r[0] for r in l)==pd==10000,[l,pd]
+@test('إغلاق متزامن مع تسجيل بدون نت: الحركة ما تضيع وتبين للدكتور')
+def q3(w):
+    s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("window.__off=true");s.evaluate(REG,['متأخر الوصول']);w.tick(2000);doc.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick(2000);s.evaluate("__online()");w.tick(6000);doc.evaluate("document.querySelector('#nav [data-page=cash]').click()");w.tick(4000)
+    m=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('متأخر')).length");n=doc.evaluate("()=>net()-S.closes[S.closes.length-1].expected");t=doc.evaluate("()=>(document.getElementById('v62late')||{}).textContent||''");return m==1 and bool(t),[m,n,t]
+@test('إغلاق أمس ما يعلّم حركات اليوم')
+def q4(w):
+    s=w.open('secretary','u1');s.evaluate("()=>{S.closes.push({at:'2026-12-27T20:00:00.000Z',clinic:clinic(),expected:0,counted:0,note:''})}");s.evaluate(REG,['يوم جديد']);w.tick();m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('يوم جديد')).map(l=>!!l.afterClose)");return m==[False],m
+if OLD:
+    @test('نسخة قديمة وجديدة سوا: نفس البيانات والفلوس')
+    def q5(w):
+        s=w.open('secretary','u1');k=w.open('old/writer','u2');s.evaluate(REG,['خليط جديد']);k.evaluate(REG,['خليط قديم']);w.tick(12000);x=find(s,'خليط');y=find(k,'خليط');n=[g.evaluate("()=>net()") for g in(s,k)];return sorted(x)==sorted(y) and len({q[0] for q in x})==2 and n[0]==n[1],[x,y,n]
+    @test('رجوع للنسخة القديمة: ما يضيع مريض ولا فلوس')
+    def q6(w):
+        s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate(REG,['قبل الرجوع']);k.evaluate(REG,['قبل الرجوع ب']);w.tick(9000);s.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['حركة متأخرة']);w.tick();n=s.evaluate("()=>[S.patients.length,net()]")
+        o=w.open('old/secretary','u1');w.tick(5000);m=o.evaluate("()=>[S.patients.length,net()]");o.evaluate(REG,['بعد الرجوع']);w.tick(5000);z=o.evaluate("()=>[S.patients.length,net()]");return n==m and z==[n[0]+1,n[1]+20000],[n,m,z]
+bad=0
+with sync_playwright() as p:
+    for t,fn in TESTS.items():
+        w=W(p)
+        try:ok,info=fn(w)
+        except Exception as e:ok,info=False,'EXC '+str(e)[:160]
+        er=[x for g in w.pages for x in g.errs];ok=ok and not er;bad+=not ok
+        print(('✓' if ok else '✗'),t,'' if ok else json.dumps(info,ensure_ascii=False)[:330],er or '',flush=True);w.b.close()
+print('فشل:',bad,'من',len(TESTS));sys.exit(bool(bad))
