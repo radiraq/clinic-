@@ -111,14 +111,14 @@ def q3(w):
     m=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('متأخر')).length");n=doc.evaluate("()=>net()-S.closes[S.closes.length-1].expected");t=doc.evaluate("()=>(document.getElementById('v62late')||{}).textContent||''");return m==1 and bool(t),[m,n,t]
 @test('إغلاق أمس ما يعلّم حركات اليوم')
 def q4(w):
-    s=w.open('secretary','u1');s.evaluate("()=>{S.closes.push({at:'2026-12-27T20:00:00.000Z',clinic:clinic(),expected:0,counted:0,note:''})}");s.evaluate(REG,['يوم جديد']);w.tick();m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('يوم جديد')).map(l=>!!l.afterClose)");return m==[False],m
+    s=w.open('doctor','doc');s.evaluate("()=>{S.closes.push({at:'2026-12-27T20:00:00.000Z',clinic:clinic(),expected:0,counted:0,note:''})}");s.evaluate(REG,['يوم جديد']);w.tick();m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('يوم جديد')).map(l=>!!l.afterClose)");return m==[False],m
 if OLD:
     @test('نسخة قديمة وجديدة سوا: نفس البيانات والفلوس')
     def q5(w):
         s=w.open('secretary','u1');k=w.open('old/writer','u2');s.evaluate(REG,['خليط جديد']);k.evaluate(REG,['خليط قديم']);w.tick(40000);x=find(s,'خليط');y=find(k,'خليط');n=[g.evaluate("()=>net()") for g in(s,k)];return sorted(x)==sorted(y) and len({q[0] for q in x})==2 and n[0]==n[1],[x,y,n]
     @test('رجوع للنسخة القديمة: ما يضيع مريض ولا فلوس')
     def q6(w):
-        s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate(REG,['قبل الرجوع']);k.evaluate(REG,['قبل الرجوع ب']);w.tick(9000);s.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['حركة متأخرة']);w.tick();n=s.evaluate("()=>[S.patients.length,net()]")
+        s=w.open('secretary','u1');k=w.open('writer','u2');dc=w.open('doctor','doc');s.evaluate(REG,['قبل الرجوع']);k.evaluate(REG,['قبل الرجوع ب']);w.tick(9000);dc.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['حركة متأخرة']);w.tick();n=s.evaluate("()=>[S.patients.length,net()]")
         o=w.open('old/secretary','u1');w.tick(5000);m=o.evaluate("()=>[S.patients.length,net()]");o.evaluate(REG,['بعد الرجوع']);w.tick(5000);z=o.evaluate("()=>[S.patients.length,net()]");return n==m and z==[n[0]+1,n[1]+20000],[n,m,z]
 if os.environ.get('LAB'):
     @test('تحديث الصفحة والنت مقطوع: التسجيل المعلق يوصل')
@@ -137,6 +137,23 @@ if os.environ.get('LAB'):
     @test('الصلاحيات الحالية: غريب ما يشوف، والحذف ممنوع')
     def r4(w):
         c=real_firebase.call;R0=real_firebase.ROOT+'/clinics/'+w.lab;o=[c(R0+'/patients/p0',who='out')[0],c(R0+'/patients/p0',who='u1',method='DELETE')[0],c(R0+'/ledger/pay-p0',who='doc',method='DELETE')[0],c(real_firebase.ROOT+'/users/'+real_firebase.IDS['u2']['uid'],who='u1')[0]];return o==[403]*4,o
+    @test('الصلاحيات الجديدة: الموظف ما يغير فلوس ولا تدقيق ولا إغلاق')
+    def r5(w):
+        F=real_firebase;P='clinics/'+w.lab+'/';D=F.SEED['clinics/fallujah/ledger/pay-p0'];day=F.call(F.ROOT+'/'+P+'ledger/pay-p0')[1]['fields']['day']['stringValue'];d=dict(D,day=day,clinic='الكرمة' if SFX else 'الفلوجة')
+        E=dict(F.SEED['clinics/fallujah/ledger/e0'],day=day,clinic=d['clinic']);C=lambda p,v,who='u1':F.commit({P+p:v},who)
+        assert C('ledger/old1',dict(E,day='2026-11-20'),'doc')==200 and C('reports/2026-11-20',{'day':'2026-11-20','net':9},'doc')==200
+        E['day']=day;assert C('audit/a1',{'at':'x','text':'أصل','day':day})==200
+        o={'تغيير مبلغ':C('ledger/pay-p0',dict(d,amount=5000)),'تحويل لمريض ثاني':C('ledger/pay-p0',dict(d,patientId='p1')),'نقل ليوم ثاني':C('ledger/pay-p0',dict(d,day='2026-01-01')),'مبلغ من الكاتبة':C('ledger/pay-p0',dict(d,amount=0),'u2'),'مصروف يصير موجب':C('ledger/e0',dict(E,amount=90000)),'تعديل تدقيق':C('audit/a1',{'at':'x','text':'مغير','day':day}),'تعديل تدقيق من الدكتور':C('audit/a1',{'at':'x','text':'مغير','day':day},'doc'),'إخفاء قبض من الصندوق':C('ledger/pay-p0',dict(d,src='doctor')),'قبض يصير مصروف':C('ledger/pay-p0',{k:v for k,v in dict(d,amount=-20000).items() if k!='patientId'}),'حذف رقم المريض بس':C('ledger/pay-p0',{k:v for k,v in d.items() if k!='patientId'}),'تغيير عنوان القبض':C('ledger/pay-p0',dict(d,label='مصروف')),'إضافة حركة مخفية':C('ledger/h1',dict(d,src='doctor')),'إضافة موجبة مخفية':C('ledger/h2',{k:v for k,v in dict(d,src='doctor').items() if k!='patientId'}),'مصروف قديم':C('ledger/old1',dict(E,amount=0,day='2026-11-20')),'تقرير قديم':C('reports/2026-11-20',{'day':'2026-11-20','net':1}),'إغلاق من سكرتيرة':C('closes/c1',{'at':'x','day':day}),'غريب يكتب':C('ledger/zz',d,'out')}
+        k={'نفس الحركة مرة ثانية':C('ledger/pay-p0',dict(d,at='y',by='غيرها')),'تعديل مصروف اليوم':C('ledger/e0',dict(E,amount=-9000)),'مصروف ويا مصدره':C('ledger/e0',dict(E,amount=-8000,src='box')),'مصروف دفعه الدكتور':C('ledger/e9',dict(E,src='doctor',amount=-5000)),'تغيير منو دفع المصروف':C('ledger/e9',dict(E,src='box',amount=-5000)),'تقرير اليوم':C('reports/'+day,{'day':day,'net':2}),'إلغاء مصروف':C('ledger/e0',dict(E,amount=0)),'قبض جديد':C('ledger/n1',dict(d,_id='n1',id='n1')),'إغلاق من الدكتور':C('closes/c1',{'at':'x','day':day},'doc'),'نفس التدقيق':C('audit/a1',{'at':'x','text':'أصل','day':day})}
+        bad=[n for n,v in o.items() if v!=403]+[n for n,v in k.items() if v!=200];return not bad,bad
+    @test('السكرتيرة تضيف مصروف دفعه الدكتور من الشاشة')
+    def r6(w):
+        s=w.open('secretary','u1');doc=w.open('doctor','doc');g=s.g;g.evaluate("document.querySelector('#nav [data-page=expenses]').click()");w.tick()
+        B="t=>{const v=e=>e.offsetParent!==null;const b=[...document.querySelectorAll('dialog[open] button,button')].filter(b=>v(b)&&b.textContent.includes(t));if(!b.length)return false;b[0].click();return true}"
+        D="t=>{const b=[...document.querySelectorAll('dialog[open] button')].filter(b=>b.textContent.includes(t));if(!b.length)return [...document.querySelectorAll('dialog[open] button')].map(b=>b.textContent).join('|')||'no dialog';b[0].click();return true}"
+        L="()=>S.ledger.filter(l=>!l.patientId&&!['e0','e1'].includes(l.id)).map(l=>[l.amount,l.src])"
+        o=[g.evaluate(B,'مصروف جديد')];w.tick();g.fill('#xAmt','7');o+=[g.evaluate(D,'ماء'),g.evaluate(D,'الدكتور دفعها')];b=g.evaluate("()=>[...document.querySelectorAll('dialog[open] button')].map(b=>b.textContent+(b.className?'['+b.className+']':'')).join('|')");o.append(g.evaluate("()=>{const b=[...document.querySelectorAll('dialog[open] button.primary')].filter(b=>b.offsetParent).pop();if(!b)return false;b.click();return true}"));w.tick(5000);z=doc.evaluate(L)
+        return o==[True]*4 and z==[[-7000,'doctor']],[o,z,b[:500]]
 bad=0
 with sync_playwright() as p:
     for t,fn in TESTS.items():

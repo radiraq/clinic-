@@ -69,7 +69,7 @@ def make(R,OLD,SFX):
             c=s.b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Asia/Baghdad',locale='ar-IQ',base_url='http://demo.localhost');c.route('**/*',s.route);i=IDS[u];now=int(datetime.datetime.now().timestamp()*1000)
             au={'uid':i['uid'],'emailVerified':False,'isAnonymous':True,'providerData':[],'stsTokenManager':{'refreshToken':i['refresh'],'accessToken':i['id'],'expirationTime':now+3000000},'createdAt':str(now),'lastLoginAt':str(now),'apiKey':CFG['apiKey'],'appName':'[DEFAULT]'}
             c.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('firebase:authUser:%s:[DEFAULT]',%s)}"%(CFG['apiKey'],json.dumps(json.dumps(au))))
-            g=c.new_page();w=G(g,c);g.on('pageerror',lambda e:w.errs.append(str(e)[:300]));g.on('dialog',lambda d:d.accept())
+            g=c.new_page();w=G(g,c);g.on('pageerror',lambda e:w.errs.append(str(e)[:300]));g.on('console',lambda m:w.errs.append('SAVE '+m.text[:200]) if 'permission' in m.text.lower() else None);g.on('dialog',lambda d:d.accept())
             g.goto(f'http://demo.localhost/{name}{SFX}-test.html')
             g.wait_for_function("()=>typeof cloud!=='undefined'&&cloud.user&&cloud.loaded&&cloud.loaded.patients&&cloud.loaded.ledger&&S.patients.length>=10",timeout=45000);g.wait_for_timeout(1500);s.pages.append(w);return w
         def tick(s,ms=3000):
