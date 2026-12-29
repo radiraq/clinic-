@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Isolated tests for the clinic screens: invented patients, no network, no real database.
 usage: python3 tests/run.py [folder-with-screens] [suffix: '' or '-karma']"""
-import datetime, json, pathlib, sys
+import datetime, json, os, pathlib, sys
 from playwright.sync_api import sync_playwright
 H=pathlib.Path(__file__).resolve().parent
 OLD=None  # folder with the previous version, for the mixed-version tests
@@ -29,6 +29,8 @@ class W:
     def tick(s,ms=3000):
         for _ in range(4):
             for g in s.pages:g.clock.run_for(ms//4);g.wait_for_timeout(50)
+if os.environ.get('LAB'):
+    sys.path.insert(0,str(H));import real_firebase;W=real_firebase.make(R,OLD,SFX)
 REG="""a=>{document.querySelector('#nav [data-page=registration]').click();document.getElementById('name').value=a[0];document.getElementById('age').value=30;if(a[1])document.getElementById('phone').value=a[1];const f=document.getElementById('patientForm');for(let i=0;i<(a[2]||1);i++)f.requestSubmit()}"""
 ED="""a=>{editPatient(S.patients.find(p=>p.no===a[0]));const d=document.getElementById('editDlg');[...d.querySelectorAll('label')].find(l=>l.textContent.includes('السعر (ألف)')).querySelector('input').value=a[1];[...d.querySelectorAll('button')].find(b=>b.textContent.includes('حفظ')).click()}"""
 ASK="""v=>{const d=document.getElementById('askDlg');if(!d||!d.open)return null;const t=d.querySelector('h2').textContent,i=d.querySelector('input');if(v===false){[...d.querySelectorAll('button')].pop().click();return t}if(i)i.value=v;d.querySelector('button.primary').click();return t}"""
@@ -113,14 +115,32 @@ def q4(w):
 if OLD:
     @test('نسخة قديمة وجديدة سوا: نفس البيانات والفلوس')
     def q5(w):
-        s=w.open('secretary','u1');k=w.open('old/writer','u2');s.evaluate(REG,['خليط جديد']);k.evaluate(REG,['خليط قديم']);w.tick(12000);x=find(s,'خليط');y=find(k,'خليط');n=[g.evaluate("()=>net()") for g in(s,k)];return sorted(x)==sorted(y) and len({q[0] for q in x})==2 and n[0]==n[1],[x,y,n]
+        s=w.open('secretary','u1');k=w.open('old/writer','u2');s.evaluate(REG,['خليط جديد']);k.evaluate(REG,['خليط قديم']);w.tick(40000);x=find(s,'خليط');y=find(k,'خليط');n=[g.evaluate("()=>net()") for g in(s,k)];return sorted(x)==sorted(y) and len({q[0] for q in x})==2 and n[0]==n[1],[x,y,n]
     @test('رجوع للنسخة القديمة: ما يضيع مريض ولا فلوس')
     def q6(w):
         s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate(REG,['قبل الرجوع']);k.evaluate(REG,['قبل الرجوع ب']);w.tick(9000);s.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['حركة متأخرة']);w.tick();n=s.evaluate("()=>[S.patients.length,net()]")
         o=w.open('old/secretary','u1');w.tick(5000);m=o.evaluate("()=>[S.patients.length,net()]");o.evaluate(REG,['بعد الرجوع']);w.tick(5000);z=o.evaluate("()=>[S.patients.length,net()]");return n==m and z==[n[0]+1,n[1]+20000],[n,m,z]
+if os.environ.get('LAB'):
+    @test('تحديث الصفحة والنت مقطوع: التسجيل المعلق يوصل')
+    def r1(w):
+        s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate('window.__off=true');s.evaluate(REG,['معلق ينتظر']);w.tick(3000);b=find(doc,'معلق');w.cut=True;s.c.set_offline(False);s.g.reload();w.tick(4000);w.cut=False;w.tick(25000);x=find(doc,'معلق');n=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('معلق')).length");return b==[] and len(x)==1 and n==1,[b,x,n]
+    if OLD:
+        @test('رجوع للنسخة القديمة وأكو تسجيل معلق: يوصل وما يتكرر')
+        def r2(w):
+            s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate('window.__off=true');s.evaluate(REG,['معلق رجوع']);w.tick(3000);b=find(doc,'معلق');w.cut=True;s.c.set_offline(False);s.g.goto('http://demo.localhost/old/secretary%s-test.html'%SFX);w.tick(4000);w.cut=False;w.tick(25000);x=find(doc,'معلق');n=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('معلق')).length");return b==[] and len(x)==1 and n==1,[b,x,n]
+    @test('الخروج يمسح نسخة المرضى من الجهاز')
+    def r3(w):
+        s=w.open('secretary','u1');D="async()=>(await indexedDB.databases()).map(d=>d.name).filter(n=>n.startsWith('firestore/'))"
+        a0=s.evaluate(D);s.evaluate("()=>{window.__safeLogout()}");w.tick(9000)
+        J="""async()=>{const o=[];for(const d of await indexedDB.databases()){if(!d.name.startsWith('firestore/'))continue;const h=await new Promise((r,j)=>{const q=indexedDB.open(d.name);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(!h)continue;for(const n of h.objectStoreNames){const v=await new Promise(r=>{const q=h.transaction(n).objectStore(n).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])});if(JSON.stringify(v).includes('مريض تجريبي'))o.push(n)}h.close()}return [o,!!(typeof cloud!=='undefined'&&cloud.user),document.body.innerText.includes('مريض تجريبي')]}"""
+        z=s.evaluate(J);return bool(a0) and z==[[],False,False],[a0,z]
+    @test('الصلاحيات الحالية: غريب ما يشوف، والحذف ممنوع')
+    def r4(w):
+        c=real_firebase.call;R0=real_firebase.ROOT+'/clinics/'+w.lab;o=[c(R0+'/patients/p0',who='out')[0],c(R0+'/patients/p0',who='u1',method='DELETE')[0],c(R0+'/ledger/pay-p0',who='doc',method='DELETE')[0],c(real_firebase.ROOT+'/users/'+real_firebase.IDS['u2']['uid'],who='u1')[0]];return o==[403]*4,o
 bad=0
 with sync_playwright() as p:
     for t,fn in TESTS.items():
+        if os.environ.get('ONLY') and os.environ['ONLY'] not in t:continue
         w=W(p)
         try:ok,info=fn(w)
         except Exception as e:ok,info=False,'EXC '+str(e)[:160]
