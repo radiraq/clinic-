@@ -81,7 +81,7 @@
   else if(!o||o.dataset.sig!==sig){const d=box('v62two');d.dataset.sig=sig;d.replaceChildren(el('b','⚠ أكثر من مريض داخل الفحص'),el('p','جهازين دخّلوا بنفس الوقت. منو اللي ما دخل فعلاً؟'));
    ins.forEach(p=>{const x=btn('رجّع '+p.name+' ('+p.no+') للانتظار',()=>backToWaiting(p.id));x.type='button';d.append(x)})}
   const c=$('cash');if(c&&isDocScreen()){const lc=lastClose(),L=lc?S.ledger.filter(l=>l.clinic===clinic()&&missed(l,lc)):[];let w=$('v62late');
-   if(!L.length){if(w)w.remove()}else{const t='⚠ ما محسوبة بآخر إغلاق: '+L.length+' حركة، صافيها '+money(L.reduce((a,l)=>a+l.amount,0))+'. أغلق الصندوق مرة ثانية.';if(!w){w=el('div');w.id='v62late';c.prepend(w)}if(w.textContent!==t)w.textContent=t}}
+   if(!L.length){if(w)w.remove()}else{const t='⚠ ما محسوبة بآخر إغلاق: '+L.length+' حركة، صافيها '+money(L.reduce((a,l)=>a+l.amount,0))+'. أغلق الصندوق مرة ثانية.';if(!w){w=el('div');w.id='v62late';w.setAttribute('role','alert');w.style.setProperty('display','block','important');c.prepend(w)}if(w.textContent!==t)w.textContent=t}}
  }
  setInterval(watch,1500);
 

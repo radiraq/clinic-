@@ -44,10 +44,10 @@ def test(t):
 @test('جهازين يسجلون سوا: دور مختلف')
 def a(w):
     s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate(REG,['جهاز أول']);k.evaluate(REG,['جهاز ثاني']);w.tick(12000)
-    x=find(s,'جهاز');y=find(k,'جهاز');return len({q[0] for q in x})==2 and sorted(x)==sorted(y),x
+    x=find(s,'جهاز');y=find(k,'جهاز');v=[g.evaluate("()=>{const e=document.getElementById('v62note');return !!e&&e.checkVisibility()&&e.getBoundingClientRect().height>40&&e.getBoundingClientRect().top>=0}") for g in(s,k)];return len({q[0] for q in x})==2 and sorted(x)==sorted(y) and (any(v) or not any(g.evaluate("()=>S.patients.some(p=>p.oldNo)") for g in(s,k))),[x,v]
 @test('تسجيل بدون نت ثم رجوعه: دور مختلف وما ضاع أحد')
 def b(w):
-    s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate("window.__off=true");s.evaluate(REG,['نت مقطوع']);w.tick();k.evaluate(REG,['نت شغال']);w.tick();s.evaluate("__online()");w.tick(12000);x=find(k,'نت');return len(x)==2 and len({q[0] for q in x})==2,x
+    s=w.open('secretary','u1');k=w.open('writer','u2');s.evaluate("window.__off=true");s.evaluate(REG,['نت مقطوع']);w.tick();k.evaluate(REG,['نت شغال']);w.tick();s.evaluate("__online()");w.tick(12000);x=find(k,'نت');return len(x)==2 and len({q[0] for q in x})==2 and any(q.evaluate("()=>{const e=document.getElementById('v62note');return !!e&&e.checkVisibility()&&e.getBoundingClientRect().height>40&&e.getBoundingClientRect().top>=0}") for q in(s,k)),x
 @test('ثلاث أجهزة و30 تسجيل: كل الأدوار مختلفة')
 def c(w):
     g=[w.open('secretary','u1'),w.open('writer','u2'),w.open('doctor','doc')]
@@ -73,16 +73,16 @@ def h(w):
 @test('حركة بعد الإغلاق: تنعلّم ويطلع تنبيه للدكتور')
 def i(w):
     s=w.open('secretary','u1');doc=w.open('doctor','doc');doc.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick();s.evaluate(REG,['بعد الإغلاق']);w.tick(5000);doc.evaluate("document.querySelector('#nav [data-page=cash]').click()");w.tick(4000)
-    m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('بعد الإغلاق')).map(l=>!!l.afterClose)");t=doc.evaluate("()=>(document.getElementById('v62late')||{}).textContent||''");return m==[True] and '1 حركة' in t,[m,t]
+    m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('بعد الإغلاق')).map(l=>!!l.afterClose)");t=doc.evaluate("()=>(e=>e&&e.getBoundingClientRect().height>20&&e.checkVisibility()?e.textContent:'')(document.getElementById('v62late'))");return m==[True] and '1 حركة' in t,[m,t]
 @test('أمر إيقاف الدخول ما يضيع من جهاز راجع')
 def j(w):
     s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("window.__off=true");s.evaluate("()=>{S.nextPatient[clinic()]='p7';save()}");doc.evaluate("()=>{S.paused[clinic()]=true;save()}");w.tick();s.evaluate("__online()");w.tick();x=doc.evaluate("()=>[S.paused[clinic()],S.nextPatient[clinic()]]");return x==[True,'p7'],x
 @test('مريضين داخل الفحص: تنبيه وزر يحلها')
 def k(w):
     s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("()=>transition(S.patients.find(p=>p.status==='داخل الفحص'),'مكتمل')");w.tick();s.evaluate("window.__off=true");s.evaluate("()=>transition(S.patients.find(p=>p.no===6),'داخل الفحص')");doc.evaluate("()=>transition(S.patients.find(p=>p.no===7),'داخل الفحص')");w.tick();s.evaluate("__online()");w.tick(5000)
-    v=[q.evaluate("()=>!!document.getElementById('v62two')") for q in(s,doc)];
+    v=[q.evaluate("()=>(e=>!!e&&e.getBoundingClientRect().height>20&&e.checkVisibility())(document.getElementById('v62two'))") for q in(s,doc)];
     if v[1]:doc.evaluate("()=>document.querySelectorAll('#v62two button')[1].click()");w.tick(5000)
-    z=doc.evaluate(INS);return v==[True,True] and len(z)==1 and not doc.evaluate("()=>!!document.getElementById('v62two')"),[v,z]
+    z=doc.evaluate(INS);return v==[True,True] and len(z)==1 and not doc.evaluate("()=>(e=>!!e&&e.getBoundingClientRect().height>20&&e.checkVisibility())(document.getElementById('v62two'))"),[v,z]
 @test('إلغاء من جهازين: إرجاع مرة وحدة')
 def l(w):
     C="()=>{cancel(S.patients.find(p=>p.no===6));const d=document.getElementById('askDlg');d.querySelector('input').value='سبب';d.querySelector('button.primary').click()}"
@@ -108,7 +108,7 @@ def q2(w):
 @test('إغلاق متزامن مع تسجيل بدون نت: الحركة ما تضيع وتبين للدكتور')
 def q3(w):
     s=w.open('secretary','u1');doc=w.open('doctor','doc');s.evaluate("window.__off=true");s.evaluate(REG,['متأخر الوصول']);w.tick(2000);doc.evaluate("()=>{S.closes.push({at:stamp(),clinic:clinic(),expected:net(),counted:net(),note:''});save()}");w.tick(2000);s.evaluate("__online()");w.tick(6000);doc.evaluate("document.querySelector('#nav [data-page=cash]').click()");w.tick(4000)
-    m=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('متأخر')).length");n=doc.evaluate("()=>net()-S.closes[S.closes.length-1].expected");t=doc.evaluate("()=>(document.getElementById('v62late')||{}).textContent||''");return m==1 and bool(t),[m,n,t]
+    m=doc.evaluate("()=>S.ledger.filter(l=>l.reason.includes('متأخر')).length");n=doc.evaluate("()=>net()-S.closes[S.closes.length-1].expected");t=doc.evaluate("()=>(e=>e&&e.getBoundingClientRect().height>20&&e.checkVisibility()?e.textContent:'')(document.getElementById('v62late'))");return m==1 and bool(t),[m,n,t]
 @test('إغلاق أمس ما يعلّم حركات اليوم')
 def q4(w):
     s=w.open('secretary','u1');s.evaluate("()=>{S.closes.push({at:'2026-12-27T20:00:00.000Z',clinic:clinic(),expected:0,counted:0,note:''})}");s.evaluate(REG,['يوم جديد']);w.tick();m=s.evaluate("()=>S.ledger.filter(l=>l.reason.includes('يوم جديد')).map(l=>!!l.afterClose)");return m==[False],m
