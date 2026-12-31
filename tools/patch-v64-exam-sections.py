@@ -35,6 +35,11 @@ for r in('doctor','secretary','writer'):
         # third exam and later
         b=one(b,"const opts=()=>[...$('exam').options].filter(o=>o.value&&o.value!=='__newexam__').map(o=>{const n=el('option',o.textContent);n.value=o.value;return n});","const opts=()=>examNodes(examCatalog.map(x=>x.name));")
         b=one(b,"select option,select optgroup{background-color:var(--paper);color:var(--ink)}","select option,select optgroup{background-color:var(--paper);color:var(--ink)}select optgroup{color:var(--brand);font-weight:800}select optgroup option{font-weight:400}")
+        if r!='secretary':  # the doctor's settings list: same sections, and a delete button on each line
+            b=one(b,"root.replaceChildren();examCatalog.forEach((x,index)=>{const tr=el('tr');","root.replaceChildren();let sec='';examCatalog.map((x,index)=>[x,index,EXAM_SECTION_ORDER.indexOf(examSection(x.name))]).sort((p,q)=>p[2]-q[2]||p[1]-q[1]).forEach(([x,index,o])=>{const k=EXAM_SECTION_ORDER[o];if(k!==sec){sec=k;const h=el('tr',undefined,'cat-sec'),c=el('td',k);c.colSpan=4;h.append(c);root.append(h)}const tr=el('tr');")
+            b=one(b,"ed.title='تعديل';sum.append(ed);","ed.title='تعديل';const del=b('🗑',()=>tr.querySelector('td:last-child button:last-of-type').click());del.title='حذف';del.setAttribute('aria-label','حذف '+name);sum.append(ed,del);")
+            b=one(b,"!tr.dataset.n.toLowerCase().includes(s)))}","!tr.dataset.n.toLowerCase().includes(s)));document.querySelectorAll('#catalogRows tr.cat-sec').forEach(h=>h.classList.toggle('cat-off',!!s))}")
+            b=one(b,'<style id="v63css">','<style id="v64css">#catalogRows tr.cat-sec{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;margin:14px 0 2px!important;padding:0!important}#catalogRows tr.cat-sec>td{display:block!important;color:var(--brand);font-weight:800;font-size:15px;padding:0 4px!important;border:0!important}#catalogRows tr.cat-sec.cat-off{display:none!important}</style><style id="v63css">')
         b,n=re.subn(r"var BUILD='\d*';",f"var BUILD='{V}';",b);assert n==1
         f.write_bytes(b.encode('utf-8'))
 (T/'version.txt').write_text(V+'\n')
