@@ -1,0 +1,168 @@
+/* new look: colours, type and spacing only. No data, price or permission logic here. */
+html body.lk{font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,'Segoe UI',Tahoma,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+html body.lk.dark{--bg:#000;--paper:#1c1c1e;--ink:#fff;--muted:#a1a1a8;--line:#38383a;--soft:#2c2c2e;--brand:#8cc4c4;--fill:#23504f;--onfill:#e2f1f0;--bad:#ff8f87;--warn:#e8c07a;--good:#8fce9f;--field:#2c2c2e;--shadow:none}
+html body.lk:not(.dark){--bg:#f2f2f7;--paper:#fff;--ink:#000;--muted:#63636a;--line:#d8d8dc;--soft:#e4eeee;--brand:#17686b;--fill:#17686b;--onfill:#fff;--bad:#b3261e;--warn:#7a5200;--good:#1c6b3c;--field:#f2f2f7;--shadow:none}
+.lk h1,.lk h2,.lk .logo{letter-spacing:0;font-weight:700}
+.lk .logo{color:var(--ink)}
+.lk .card,.lk .registration{border:0!important;border-radius:18px!important;box-shadow:none!important}
+.lk button{border-radius:12px;border-color:transparent;background:var(--field)}
+.lk input,.lk select{border-radius:12px;border-color:transparent;background-color:var(--field)}
+.lk input::placeholder{color:var(--muted);opacity:1}
+.lk button:focus-visible,.lk input:focus-visible,.lk select:focus-visible,.lk summary:focus-visible{outline:3px solid var(--brand)!important;outline-offset:2px}
+.lk button.primary,.lk .x-add,.lk #quickSend{background:var(--fill)!important;color:var(--onfill)!important;border-color:transparent!important;font-weight:600!important}
+.lk #toggleSecondExam,.lk #addExamX,.lk .sg-add{background:transparent!important;border:0!important;color:var(--brand)!important;font-weight:600!important;font-size:15px!important;min-height:44px;padding:8px 0!important}
+.lk dialog,.lk #xDlg,.lk #xView{border:0;border-radius:20px}
+.lk .cp,.lk .lz-more,.lk .x-row,.lk .acc-x .x-more{background:transparent}
+.lk .set-head{background:transparent!important}
+.lk #nav .ni{display:inline-flex;line-height:0}
+.lk dialog::backdrop{background:rgba(0,0,0,.45)!important}
+.lk #nav button{display:flex;align-items:center}
+.lk .compact-doctor-alert[data-active="true"] small{color:#fff!important}
+/* colours that the code writes on the element: same meaning, readable on the new background */
+.lk [style*="rgb(123, 219, 194)"]:not(.dot){color:var(--good)!important}
+.lk [style*="color: rgb(255, 154, 154)"]{color:var(--bad)!important}
+.lk [style*="color: rgb(243, 202, 119)"]{color:var(--warn)!important}
+/* list rows */
+.lk .badge{background:transparent;color:var(--muted);padding:0;font-weight:500}
+.lk .badge.wait{background:transparent;color:var(--warn)}.lk .badge.cancel{background:transparent;color:var(--bad)}
+.lk .ref-tag,.lk .hx-tag,.lk #nowCard .nc-d .nc-ref{color:var(--muted)!important;background:transparent!important;padding-inline:0;margin-inline-start:0;font-weight:500}
+.lk .hx-pv,.lk .hx-sg{color:var(--warn)!important}
+.lk .reg-e,.lk #nowCard .nc-d .nc-w{color:var(--muted)!important;font-weight:500}
+.lk .reg-e[data-lvl='1'],.lk #nowCard .nc-d .nc-w[data-lvl='1']{color:var(--warn)!important}
+.lk .reg-e[data-lvl='2'],.lk #nowCard .nc-d .nc-w[data-lvl='2']{color:var(--bad)!important}
+.lk #rows td small,.lk #rows td .muted{color:var(--muted)}
+.lk #rows tr.unpaid-name>td:nth-child(2) b,.lk #rows tr.unpaid-name>td:nth-child(2) strong,.lk .wa-unpaid,.lk .tel-unpaid{color:var(--bad)!important}
+.lk .wa-unpaid,.lk .tel-unpaid,.lk #rows .wa-tag.pl-tag{background:transparent!important;color:var(--bad)!important}
+.lk .wa-tag,.lk #rows tr.tel-row .wa-tag{background:transparent!important;color:var(--brand)!important}
+.lk tr.is-next{outline:0!important}.lk .next-tag{background:var(--soft)!important;color:var(--brand)!important}
+.lk #rows button.b-in,.lk #rows button.b-done,.lk #rows button.b-pay{background:var(--fill)!important;color:var(--onfill)!important;border-color:transparent!important;font-weight:600}
+.lk #rows td:last-child button:not(.b-in):not(.b-done):not(.b-pay):not(.b-arrive):not(.wa-pay):not(.cp),.lk #rows .more-act>summary{background:var(--field)!important;border-color:transparent!important;color:var(--ink)!important}
+.lk #rows td:last-child button.b-cancel{color:var(--bad)!important}.lk #rows td:last-child button.wa-link-btn:not(.sent){color:var(--good)!important}
+.lk .more-act .menu{background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.lk #rows .booked-toggle{background:var(--field);border:0;color:var(--brand);font-weight:600}
+.lk #pendBar .pend-row{background:var(--field)!important;color:var(--warn)!important;border:0}
+.lk #ordDlg .ord-row.moved{border-color:var(--brand)}
+/* registration */
+.lk #rpBox{border:0;padding:0}.lk #rpBox label{color:var(--muted)}
+.lk #patientForm .f-empty,.lk #patientForm .f-ok{background-color:var(--field)!important;border-color:transparent!important}
+.lk #patientForm input,.lk #patientForm select{min-height:50px!important;font-size:18px!important}
+.lk #patientForm label{color:var(--muted);font-size:14px!important;gap:6px}
+.lk #patientForm label small{font-size:12px}
+.lk .tel-pick{background:var(--field);border-radius:14px;padding:4px;gap:4px}
+.lk .tel-pick>button{flex:1 1 40%;border:0!important;background:transparent;font-weight:500;color:var(--muted);min-height:50px;padding:8px;font-size:15px}
+.lk .tel-pick>button.on[data-m]{background:var(--fill)!important;color:var(--onfill)!important;font-weight:600}
+.lk .tel-pick>small{padding:2px 10px 6px}
+.lk .tel-pick>input,.lk .tel-pick>select{background:var(--paper)}
+.lk #patientForm>.actions button[type=submit]{min-height:54px;font-size:18px!important;border-radius:14px}
+.lk #pricePreset.later,.lk #priceHint.later{color:var(--bad)!important}
+.lk #priceHint{font-size:12px}
+/* accounts and expenses */
+.lk .lz-seg,.lk .acc-tabs{background:var(--field)!important;border:0!important;border-radius:13px!important;padding:3px!important}
+.lk .lz-seg button,.lk .acc-tabs button{background:transparent!important;border:0!important;color:var(--muted)!important;font-weight:500!important;border-radius:10px!important}
+.lk .lz-seg button.on,.lk .acc-tabs button.active{background:var(--paper)!important;color:var(--ink)!important;font-weight:600!important}
+.lk.dark .lz-seg button.on,.lk.dark .acc-tabs button.active{background:#636366!important}
+.lk #cash .lz-in.card{background:transparent!important;padding:0 4px!important}
+.lk .lz-big{font-weight:600!important;color:var(--ink)!important}
+.lk .section-note{background:var(--field);color:var(--muted)}
+.lk #todayCash .tc-t,.lk #todayCash .tc-line{background:var(--field);border-color:transparent}
+.lk #todayCash .tc-hand{background:var(--soft)}
+.lk #todayCash .tc-warn{color:var(--warn)}.lk #todayCash .tc-ref-a{color:var(--bad)}
+.lk .x-chips .on{background:var(--fill);color:var(--onfill)}.lk .x-act .x-miss{color:var(--warn);border-color:transparent}.lk .x-err{color:var(--bad)}
+/* doctor and writer patients page */
+.lk #nowCard .nc-box{background:transparent!important;border:0!important;box-shadow:none!important}
+.lk #nowCard .cp small{opacity:.35}
+.lk.dark #quick>button[data-q]{--qc:var(--brand)!important}
+body.lk[data-page] .overview-bar .doctor-quick #quick>button{border:0!important}
+body.lk[data-page] .overview-bar .doctor-quick #quick>button small{color:var(--ink);font-size:14px;font-weight:500}
+.lk #clinicSw a,.lk .clinic-switch a{border-color:transparent!important;background:transparent!important;color:var(--muted)!important;font-weight:500}
+.lk .clinic-switch{background:var(--field);border-radius:11px;padding:3px}
+.lk .clinic-switch a.on{background:var(--fill)!important;color:var(--onfill)!important;font-weight:600}
+.lk .stats .stat b,.lk .stats .stat:nth-child(n) b{color:var(--ink)!important}
+.lk .stats .stat span{color:var(--muted)!important}.lk .stats .stat{border-color:transparent!important}
+.lk .banner{background:transparent!important;color:var(--muted)!important}
+.lk .sound-banner{background:var(--field);color:var(--warn);animation:none;font-weight:600;border-radius:14px}
+.lk:not(.dark) .sound-banner{background:#fbefd6}
+.lk .compact-next{border:0!important;background:transparent!important}
+.lk .ss-l{background:var(--field)!important;color:var(--ink)!important;border-color:transparent!important;font-weight:500!important}
+/* navigation */
+.lk #nav button{background:transparent!important;color:var(--muted)}
+.lk #nav button.active{color:var(--brand)!important;font-weight:600}
+.lk aside{background:var(--paper)!important}
+.lk .lk-ic{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lk #nav button .lk-ic{margin-inline-end:9px;vertical-align:middle}
+#lkMore{display:none}
+#lkDlg{width:min(420px,94vw)}#lkDlg .menu{display:grid;gap:8px}#lkDlg .menu button{display:flex;align-items:center;gap:12px;min-height:54px;font-size:17px;text-align:right}
+/* safety alerts stay loud */
+.lk #v62two,.lk #v62note,.lk #v62late{border-radius:14px!important}
+@media(max-width:760px){
+ .lk aside nav button{font-size:12px!important;line-height:1.3!important;gap:3px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;min-height:52px!important;border-radius:12px!important}
+ .lk #nav button[data-page=expenses],.lk #nav button[data-page=settings],.lk #nav button[data-page=audit]{white-space:nowrap}
+ .lk #nav button .lk-ic{margin:0}
+ .lk.lk-doc #nav button[data-page=expenses],.lk.lk-doc #nav button[data-page=settings],.lk.lk-doc #nav button[data-page=audit]{display:none!important}
+ .lk.lk-doc #lkMore{display:flex!important}
+ .lk aside .logo{font-size:19px!important}
+ .lk aside .clinic-switch a{min-height:38px!important;padding:8px 14px!important;font-size:15px!important}
+ body.lk[data-page] main{padding:8px 18px!important}
+ .lk main>header #date{font-size:15px!important}
+ .lk .week-btn,.lk main>header .refresh-btn{min-width:44px;min-height:44px!important;background:transparent!important}
+ .lk main>.banner{padding:0!important}.lk main>.banner>span{font-size:0!important}.lk main>.banner #syncState{font-size:13px!important;font-weight:400!important}
+ .lk #nowCard .nc-box{padding:0!important}
+ .lk #nowCard .nc-l{font-size:15px!important;font-weight:400!important;color:var(--muted)!important}
+ .lk #nowCard .nc-in .nc-name{font-size:34px!important;line-height:1.2!important;font-weight:700!important;padding:2px 0 4px!important}
+ .lk #nowCard .nc-next{border-top:1px solid var(--line)!important;padding-top:14px!important;margin-top:8px;border-radius:0!important}
+ .lk #nowCard .nc-next .nc-name{font-size:23px!important;font-weight:600!important;padding:0 0 2px!important}
+ .lk #nowCard .nc-d{font-size:16px!important;line-height:1.55!important;font-weight:400!important}
+ body.lk[data-page] .overview-bar #stats.stats{gap:0!important;border-block:1px solid var(--line)}
+ body.lk[data-page] .overview-bar .stats .stat{background:transparent!important;padding:9px 4px!important;gap:6px;justify-content:center!important;border-radius:0!important}
+ body.lk[data-page] .overview-bar .stats .stat span{font-size:14px!important}
+ body.lk[data-page] .overview-bar .stats .stat b{font-size:19px!important;font-weight:600}
+ .lk .queue-inline .compact-next{height:44px!important}.lk .compact-next button{width:44px!important;height:44px!important;min-height:44px;background:transparent}
+ body.lk[data-page] .overview-bar .doctor-quick #quick{gap:10px!important}
+ body.lk[data-page] .overview-bar .doctor-quick #quick>button{min-height:82px!important;border-radius:16px!important}
+ .lk .doctor-quick>#addQuickPhrase,.lk .doctor-quick>#editQuick,.lk .doctor-quick .quick-msg button,.lk .doctor-quick .quick-msg input{min-height:44px;min-width:44px}
+ .lk .doctor-quick .quick-msg button{font-size:15px!important}
+ .lk #queue .grid>.card{padding:0!important;background:transparent!important}
+ .lk #queue .toolbar h2{font-size:22px!important;margin:12px 0 6px!important}
+ .lk #queue .toolbar input,.lk #queue .toolbar select{min-height:46px;background-color:var(--paper)}
+ .lk #rows tr,.lk #historyRows tr,.lk #ledger tr{border:0!important;border-radius:16px!important;background:var(--paper)!important;padding:14px!important}
+ .lk #rows tr.booked-head{background:transparent!important;padding:0!important}
+ .lk #historyRows tr{padding:12px 0!important;margin:0!important;border-radius:0!important;border-bottom:1px solid var(--line)!important}
+ .lk #rows td.num{font-size:26px!important;font-weight:300!important;color:var(--muted)}
+ .lk #rows td.num .reg-e,.lk #rows td.num .reg-t{font-size:14px!important}
+ .lk #rows td:nth-child(2)>.cp:first-child,.lk #rows td.m-name>b{font-size:20px!important;font-weight:600!important}
+ .lk #rows td small{font-size:14px!important;line-height:1.5}
+ .lk #rows td:last-child>button,.lk #rows td:last-child summary{min-height:44px;font-size:16px!important}
+ /* secretary */
+ .lk:not([data-page]) #nav button.hidden,.lk #nav button[hidden]{display:none!important}
+ body.lk:not([data-page]) #nav button[data-page=expenses],body.lk:not([data-page]) #nav button[data-page=settings],body.lk:not([data-page]) #nav button[data-page=audit],body.lk:not([data-page]) #nav button[data-page=cash]{display:none!important}
+ body.lk:not([data-page]) #nav #moreTab{display:flex!important}
+ body.lk:not([data-page]) header{position:relative!important}
+ body.lk:not([data-page]) header .tools>#refreshBtn,body.lk:not([data-page]) header .tools>#weekBtn{position:absolute!important;top:0!important;left:-6px!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;display:grid;place-items:center;z-index:5}
+ body.lk:not([data-page]) header .tools>#weekBtn{left:38px!important}
+ body.lk:not([data-page]) #mStatus{min-height:44px;padding-left:84px;white-space:normal!important;flex-wrap:wrap;align-content:center;gap:0 5px!important;line-height:1.35}
+ body.lk:not([data-page]) .tools{position:static!important;align-items:stretch!important}
+ body.lk:not([data-page]) main{position:static!important}
+ .lk .compact-next span{font-size:17px!important}
+ body.lk:not([data-page]) main{padding-inline:16px!important}
+ .lk #mStatus{font-size:14px!important}.lk #mStatus b{color:var(--ink)!important;font-size:16px}
+ .lk .compact-doctor-alert{border-color:transparent;background:var(--paper);border-radius:14px;font-size:14px}
+ .lk .compact-doctor-alert small{color:var(--muted);font-size:12px}
+ .lk .compact-doctor-alert[data-active="true"]{background:var(--alert-color)}.lk .compact-doctor-alert[data-active="true"] small{color:#fff}
+ .lk #registration .card.registration{background:transparent!important;padding:0!important}
+ .lk #registration .registration h2{font-size:32px!important;font-weight:700;margin:6px 0 12px}
+ .lk #registration .formgrid{gap:14px!important}
+ .lk:not(.dark) #registration input,.lk:not(.dark) #registration select,.lk:not(.dark) .tel-pick{background-color:var(--paper)!important}
+ .lk.dark #registration input,.lk.dark #registration select,.lk.dark .tel-pick{background-color:var(--paper)!important}
+ .lk .lz-big{font-size:88px!important}
+}
+@media(prefers-reduced-motion:reduce){.lk *{transition:none!important}}
+.lk .lz-r{background:transparent!important;border-radius:0!important}
+.lk:not(.dark) .x-miss,.lk:not(.dark) .lz-r em,.lk:not(.dark) .lz-r i,.lk:not(.dark) .lz-r small{color:var(--warn)!important}
+.lk .rr-cam,.lk #refDlg .rf-bar .rf-cam{background:var(--fill)!important;color:var(--onfill)!important;border-color:transparent!important}
+.lk #rows td.m-pay.unpaid b{color:var(--bad)!important}
+.lk #rows button.b-arrive,.lk #rows tr[data-id^="wa-"] button.b-arrive{background:#1b7a43!important;color:#fff!important;border-color:transparent!important}
+.lk .x-h{background:transparent!important;border-radius:0!important}
+.lk:not(.dark) .x-h em,.lk:not(.dark) .x-warn{color:var(--warn)!important}
+.lk #rows td.m-pay.paid b::after{color:var(--good)!important}
+.lk [style*="rgb(22, 114, 75)"] small,.lk [style*="#16724b"] small{color:#fff!important}
+@media(min-width:761px){html body.lk #nav #lkMore,html body.lk #nav #moreTab{display:none!important}}

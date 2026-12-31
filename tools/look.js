@@ -1,0 +1,14 @@
+(function(){
+ var I={queue:'<path d="M4 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/><circle cx="9.500" cy="8" r="3.200"/><path d="M16 5.200a3 3 0 0 1 0 5.600M17.500 14.300c1.800.7 3 2.300 3 4.700"/>',registration:'<circle cx="12" cy="12" r="8.500"/><path d="M12 8.500v7M8.500 12h7"/>',cash:'<path d="M4 19h16M7 19v-6M12 19V6M17 19v-9"/>',todayCash:'<path d="M3.500 7h17v10h-17z"/><circle cx="12" cy="12" r="2.300"/>',expenses:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2zM9 8.500h6M9 12.500h6"/>',messages:'<path d="M4 6.500h16v10H10l-4 3.500v-3.500H4z"/>',settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',audit:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',more:'<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>'};
+ var ic=function(n){return '<svg class="lk-ic" viewBox="0 0 24 24" aria-hidden="true">'+I[n]+'</svg>'};
+ var nav=document.getElementById('nav'),doc=document.body.classList.contains('lk-doc'),short={'تسجيل مريض':'تسجيل','قائمة الانتظار':'الانتظار','التواصل والتنبيهات':'التواصل'};
+ function name(b){return b.textContent.trim().replace(/^[^\u0600-\u06FF]+/,'')}
+ function draw(){nav.querySelectorAll('button').forEach(function(b){if(b.querySelector('.lk-ic'))return;var k=b.dataset.page||'more';if(!I[k])return;var t=name(b),g=(b.textContent.trim().match(/^[^\u0600-\u06FF]+/)||['▫'])[0].trim();b.setAttribute('aria-label',t);if(innerWidth<=760&&short[t])t=short[t];b.innerHTML='<span class="ni">'+ic(k)+'<span hidden></span></span> <span></span>';b.querySelector('[hidden]').textContent=g+' ';b.lastChild.textContent=t})}
+ if(doc){var m=document.createElement('button');m.type='button';m.id='lkMore';m.textContent='المزيد';nav.append(m);
+  var d=document.createElement('dialog');d.id='lkDlg';d.innerHTML='<h2>المزيد</h2><div class="menu"></div><div class="actions"><button type="button">إغلاق</button></div>';document.body.append(d);
+  d.querySelector('.actions button').onclick=function(){d.close()};
+  m.onclick=function(){var x=d.querySelector('.menu');x.innerHTML='';['expenses','settings','audit'].forEach(function(p){var o=nav.querySelector('[data-page='+p+']');if(!o||o.classList.contains('hidden'))return;var b=document.createElement('button');b.type='button';b.innerHTML=ic(p)+'<span></span>';b.lastChild.textContent=name(o);b.onclick=function(){d.close();o.click();scrollTo(0,0)};x.append(b)});d.showModal()};
+  var mark=function(){var a=nav.querySelector('button.active');m.classList.toggle('active',!!a&&['expenses','settings','audit'].indexOf(a.dataset.page)>=0)};
+  new MutationObserver(mark).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});mark()}
+ draw();new MutationObserver(draw).observe(nav,{childList:true,subtree:true});
+})();
