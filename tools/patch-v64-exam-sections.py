@@ -8,14 +8,19 @@ const EXAM_SECTIONS=[
  ['الأشعة والرنين والمفراس',/اشع|رنين|مفراس|x-?ray|\bmri\b|\bct\b/],
  ['الحمل والجنين',/حامل|حمل|جنين|اجنه|fetal|obstet/],
  ['الأطفال',/طفال|طفل|رضيع|وليد/],
- ['الغدة والأنسجة السطحية',/غد[هدة]|درقي|خصي|كيس الصفن|اربي|رخو|ثدي|لمفاوي|لعابي|(^|\s)(ال)?عين|inguinal|soft|thyroid|scrot|testi|breast/],
- ['الدوبلر والأوعية',/دوبلر|شريان|شرايين|وريد|اورده|دوالي|dvt|avf|carotid|doppler/],
- ['المفاصل والعضلات',/مفصل|مفاصل|عضل|وتر|اوتار|كتف|ركبه|msk/],
- ['الغدة والأنسجة السطحية',/رقبه|neck/],
- ['البطن والحوض',/بطن|حوض|كلي|كلوي|مثان|مسالك|بروستات|مبيض|مبايض|رحم|كبد|مرار|طحال|بنكرياس|زائده|abdom|pelvi|renal|kub/]];
+ ['الثدي',/ثدي|breast/],
+ ['الرقبة والغدد',/غد[هدة]|درقي|نكف|لعابي|لمفاوي|^\s*(سونار |فحص )?(ال)?رقبه|thyroid|parotid|neck/],
+ ['الأنسجة السطحية والخصية',/خصي|صفن|اربي|رخو|(^|\s)(ال)?عين|ing?[uq]u?inal|inquinal|soft|scrot|testi/],
+ ['دوبلر — شرايين وأوردة وAVF',/avf|(شريان|شرايين|arter).*(وريد|اورده|vein)|(وريد|اورده|vein).*(شريان|شرايين|arter)/],
+ ['دوبلر — الشرايين',/شريان|شرايين|carotid|arter/],
+ ['دوبلر — الأوردة وDVT والدوالي',/وريد|اورده|دوالي|dvt|vein|venous/],
+ ['دوبلر — أخرى',/دوبلر|doppler/],
+ ['المفاصل والعضلات',/مفصل|مفاصل|عضل|وتر|اوتار|كتف|ركبه|ورك|msk/],
+ ['البطن والحوض',/بطن|حوض|كلي|كلوي|مثان|مسالك|بروستات|مبيض|مبايض|رحم|كبد|مرار|طحال|بنكرياس|زائده|فتق|abdom|pelvi|renal|kub|hernia/]];
 function examSection(n){const t=String(n).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');const r=EXAM_SECTIONS.find(s=>s[1].test(t));return r?r[0]:'أخرى'}
-function examNodes(names){const m=new Map();names.forEach(n=>{const k=examSection(n);if(!m.has(k))m.set(k,[]);m.get(k).push(n)});const rest=m.get('أخرى');if(rest){m.delete('أخرى');m.set('أخرى',rest)}
- return [...m].map(([k,L])=>{const g=document.createElement('optgroup');g.label=k;L.forEach(n=>{const o=el('option',n);o.value=n;if(n===names[0])o.defaultSelected=true;g.append(o)});return g})}
+const EXAM_SECTION_ORDER=['البطن والحوض','الرقبة والغدد','الثدي','الأنسجة السطحية والخصية','دوبلر — الشرايين','دوبلر — الأوردة وDVT والدوالي','دوبلر — شرايين وأوردة وAVF','دوبلر — أخرى','الحمل والجنين','الأطفال','المفاصل والعضلات','الخزع','الأشعة والرنين والمفراس','أخرى'];
+function examNodes(names){const m=new Map(EXAM_SECTION_ORDER.map(k=>[k,[]]));names.forEach(n=>m.get(examSection(n)).push(n));
+ return [...m].filter(([,L])=>L.length).map(([k,L])=>{const g=document.createElement('optgroup');g.label=k;L.forEach(n=>{const o=el('option',n);o.value=n;if(n===names[0])o.defaultSelected=true;g.append(o)});return g})}
 """
 def one(b,a,c,n=1):
     assert b.count(a)==n,(b.count(a),a[:90]);return b.replace(a,c)
