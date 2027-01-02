@@ -287,7 +287,7 @@ setInterval(()=>{try{if(list().some(p=>p.status===OUT))scheduleRender()}catch{}}
 
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const ta=el('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok}}
 function cpBtn(label,value,cls,p){const b=el('button',undefined,'cp'+(cls?' '+cls:''));b.type='button';b.append(el('span',label),el('small','⧉'));b.title='اضغط للنسخ';b.onclick=async e=>{e.stopPropagation();if(await copyText(value)){try{window.onCopied&&window.onCopied(p)}catch(e){}b.classList.add('ok');b.lastChild.textContent='✓';toast('تم النسخ: '+value);setTimeout(()=>{b.classList.remove('ok');b.lastChild.textContent='⧉'},1500)}else toast('تعذر النسخ؛ حدّد النص وانسخه يدويًا')};return b}
-var BUILD='20270102200129';
+var BUILD='20270102200415';
 
 // ===== Cloud version 0.3 (Firebase) — identical in both screens =====
 var CLINIC_ID='fallujah',DOCTOR_EMAIL='doctor@fallujah.clinic',EMAIL_DOMAIN='fallujah.clinic';
@@ -2134,7 +2134,7 @@ const st=document.createElement('style');st.textContent=`
 .or-h{font-weight:800}.or-m{color:var(--muted);font-size:14px}.or-r{direction:ltr;text-align:left;white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
 .or-a{display:flex;flex-wrap:wrap;gap:8px}.or-a>*{min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;padding:0 14px;font:inherit;font-weight:700;border:1px solid var(--line);background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}.or-a .y{background:#1f7a5e;border-color:#1f7a5e;color:#fff}
 .or-t{font-size:13px;font-weight:800;border-radius:8px;padding:2px 8px;display:inline-block}.or-t.g{background:#1f7a5e;color:#fff}.or-t.w{background:#f3cf7a;color:#3a2800}.or-t.b{background:#b3372f;color:#fff}
-#orDlg{width:min(680px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--paper);color:var(--ink)}#orDlg::backdrop{background:#0009}#orDlg header{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:var(--paper);padding:8px 0;font-weight:800}
+#orDlg{width:min(680px,94vw);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--paper);color:var(--ink)}#orDlg::backdrop{background:#0009}#orDlg header{display:flex!important;flex-direction:row!important;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-16px;background:var(--paper);padding:8px 0;font-weight:800}
 .or-c{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}.or-tags{display:flex;gap:6px;flex-wrap:wrap}.or-btn{white-space:nowrap}`;document.head.append(st);
 const key=s=>String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
 const k3=s=>key(s).split(' ').slice(0,3).join(' ');
@@ -2164,11 +2164,11 @@ function card(p,r){const c=el('div',undefined,'or-c');c.append(el('b',say(r)),el
 function show(p){open=p;if(!dlg){dlg=el('dialog');dlg.id='orDlg';dlg.addEventListener('close',()=>open=null);document.body.append(dlg)}fill();if(!dlg.open)dlg.showModal()}
 function fill(){const m=memo.get(ident(open));if(!m)return;const h=el('header'),x=btn('إغلاق',()=>dlg.close());x.type='button';h.append(el('span',(SEC?'🕘 زيارات سابقة — ':'📂 تقارير سابقة — ')+open.name),x);
  dlg.replaceChildren(h,...live(m).map(r=>card(open,r)));const no=m.items.filter(r=>r.v==='no');if(no.length){const d=el('details');d.append(el('summary','مستبعدة ('+no.length+')'),...no.map(r=>card(open,r)));dlg.append(d)}}
-function box(){let b=$('orBox');const now=$('nowCard');if(SEC||!now)return;if(!b){b=el('div');b.id='orBox'}if(now.nextElementSibling!==b)now.after(b);
+function box(){let b=$('orBox');const now=$('nowCard');if(SEC||!now)return;if(!b){b=el('div');b.id='orBox'}if(now.nextElementSibling!==b)now.after(b);b.style.order=getComputedStyle(now).order;
  const p=list().find(x=>x.status==='داخل الفحص'||(typeof OUT!=='undefined'&&x.status===OUT)),m=p&&memo.get(ident(p));b.hidden=!m||m.state!=='ok'||!live(m).length;if(b.hidden)return;
  const s=sure(m),n=live(m).length,a=el('div',undefined,'or-a'),all=btn('',()=>show(p));all.type='button';b.className=s.length?'':'cand';
- if(s.length){const r=s[0];b.replaceChildren(el('div','📂 آخر تقرير: '+say(r),'or-h'));if(r.result)b.append(el('div',r.result,'or-r'),el('div','مستخرجة من التقرير، والمرجع ملف Word','or-m'));if(r.file)a.append(word(r));all.textContent=n>1?'باقي التقارير ('+(n-1)+')':'التفاصيل'}
- else{const r=live(m)[0];b.replaceChildren(el('div','📂 '+(n===1?'تقرير سابق محتمل':n+' تقارير سابقة محتملة')+' — تأكد من المريض','or-h'),el('div',r.name+' • '+say(r),'or-m'),tags(r));all.textContent='راجع وأكّد';all.className='y'}
+ if(s.length){const r=s[0];b.replaceChildren(el('div','📂 '+p.name+' — آخر تقرير: '+say(r),'or-h'));if(r.result)b.append(el('div',r.result,'or-r'),el('div','مستخرجة من التقرير، والمرجع ملف Word','or-m'));if(r.file)a.append(word(r));all.textContent=n>1?'باقي التقارير ('+(n-1)+')':'التفاصيل'}
+ else{const r=live(m)[0];b.replaceChildren(el('div','📂 '+p.name+' — '+(n===1?'تقرير سابق محتمل':n+' تقارير سابقة محتملة')+' — تأكد من المريض','or-h'),el('div',r.name+' • '+say(r),'or-m'),tags(r));all.textContent='راجع وأكّد';all.className='y'}
  a.append(all);b.append(a)}
 function rows(){document.querySelectorAll('#rows tr[data-id]').forEach(tr=>{const p=(S.patients||[]).find(x=>x.id===tr.dataset.id),td=tr.querySelector(':scope>td:last-child'),old=tr.querySelector('.or-btn');if(!p||!td||td.colSpan>1)return;const m=memo.get(ident(p)),n=m&&m.state==='ok'?live(m).length:0;
  if(!n){if(old)old.remove();return}const t=(SEC?'🕘':'📂')+' '+n+(!SEC&&!sure(m).length?' ؟':'');if(old){old.textContent=t;return}const b=btn(t,e=>{show(p)});b.type='button';b.className='or-btn';b.title=SEC?'زيارات سابقة':'تقارير سابقة';b.setAttribute('aria-label',b.title);td.prepend(b)})}
